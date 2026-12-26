@@ -1,6 +1,8 @@
 # CafeQ - Table Reservation & Cafe Management System
 
-CafeQ is a modern cafe table reservation and operations management application with customer self-service booking and a dedicated Admin Management Console.
+CafeQ is a modern cafe table reservation and operations management application with customer self-service booking, a dedicated Admin Management Console, a live Kitchen Display System (KDS), and an end-to-end **Data Analytics & Business Intelligence (BI) portfolio suite** (PostgreSQL views, SQL business queries, interactive Recharts dashboard, Excel-ready CSV exports, and Python EDA & forecasting).
+
+> Jump to **[Data Analytics & BI Portfolio Documentation](#-data-analytics--bi-portfolio)** below for the schema diagram, KPI definitions, SQL query index, and Python/Excel setup.
 
 ---
 
@@ -247,3 +249,143 @@ full/partial refunds, forfeits, no-shows and collecting the balance at the count
 
 The `/api` functions run on Vercel only; locally use `vercel dev` (plain `npm run dev` can't take payments).
 Run `npm run test:payments-preorder` for the payment test suite.
+
+---
+
+## 📊 Data Analytics & BI Portfolio
+
+Extended into a **café business intelligence portfolio project** (React, TypeScript, Vite, Supabase PostgreSQL, Recharts, Excel CSVs, and Python) while preserving all existing booking, KDS, and payment functionality.
+
+> **Branch:** `feat/data-analytics-portfolio`
+> **Data Honesty Note:** Demo metrics below come from a **deterministic 6-month synthetic dataset** (`is_demo = true`, booking codes `DEMO-*`), kept strictly separable from real café orders.
+
+### 1. Business Questions Answered
+1. How much net revenue is CafeQ generating, and is it growing month over month?
+2. Which days, hours (IST), and order types drive peak demand?
+3. Which menu items and categories generate the bulk of sales (Pareto 80/20)?
+4. How many customers return, and which segments (`Champions`, `Loyal`, `At Risk`, `Lost`) matter most?
+5. What are the cancellation and no-show rates, top reasons, and estimated lost revenue?
+6. What should daily bookings and revenue look like over the next 30 days?
+
+### 2. Analytics Schema & Data Flow Diagram
+
+```mermaid
+erDiagram
+    bookings ||--o{ booking_status_history : "logs transitions"
+    bookings ||--o{ payments : "records settlements"
+    bookings }o--|| customers : "normalized 10-digit phone"
+    menu_items }o--|| menu_category_map : "14 raw -> 10 clean"
+
+    bookings {
+        uuid id PK
+        text code UK
+        date date
+        text time
+        text order_type
+        text status
+        jsonb items
+        numeric total
+        text payment_method
+        boolean is_demo
+    }
+    booking_status_history {
+        uuid id PK
+        uuid booking_id FK
+        text from_status
+        text to_status
+        text reason
+        timestamptz changed_at
+        boolean is_demo
+    }
+    menu_items {
+        uuid id PK
+        text name UK
+        text category
+        numeric price
+        numeric cost_price
+    }
+    menu_category_map {
+        text raw_category PK
+        text clean_category
+        text category_group
+    }
+    customers {
+        uuid id PK
+        text phone UK
+        int visit_count
+        numeric total_spent
+        boolean is_demo
+    }
+```
+
+**PostgreSQL Analytics Views (`Asia/Kolkata` / IST, `security_invoker = true`):**
+- `v_bookings_analytics` — clean booking facts, valid-order flag, IST hour/weekday, net revenue
+- `v_order_items_flat` — flattens `bookings.items` JSONB into rows preserving `unit_price_at_sale`
+- `v_daily_booking_metrics` — daily bookings, net revenue, AOV, cancel & no-show rates
+- `v_menu_item_performance` — units sold, revenue, cancellations, estimated profit
+- `v_customer_rfm` — Recency, Frequency, Monetary + 7 segment labels
+
+### 3. KPI Definitions Dictionary
+
+| KPI | Formula / Rule | Notes |
+|---|---|---|
+| **Valid Order** | `status NOT IN ('cancelled', 'no_show', 'expired', 'pending_payment')` | Excludes lost & unpaid holds |
+| **Net Revenue (₹)** | `SUM(total)` across Valid Orders only | Includes GST & applicable fees |
+| **Average Order Value (AOV)** | `Net Revenue ÷ Valid Orders` | Measured on completed/active valid orders |
+| **Completion Rate (%)** | `Valid Orders ÷ Total Bookings × 100` | Share of bookings fulfilled/active |
+| **Cancellation Rate (%)** | `Cancelled Bookings ÷ Total Bookings × 100` | Tracked by reason & payment method |
+| **No-Show Rate (%)** | `No-Show Bookings ÷ Total Bookings × 100` | Higher on unpaid `pay_on_arrival` in demo data |
+| **Estimated Lost Revenue (₹)** | `SUM(gross total)` for `cancelled` + `no_show` | Gross potential value lost |
+| **Repeat Customer Rate (%)** | `Customers with 2+ valid orders ÷ Unique valid customers × 100` | Grouped by last 10 digits of phone |
+| **MoM Revenue Growth (%)** | `(Month_t Revenue − Month_{t-1} Revenue) ÷ Month_{t-1} Revenue × 100` | Calculated with SQL `LAG()` |
+
+### 4. Verified 6-Month Demo Scorecard (`sql/06_kpi_verification.sql` == React UI)
+
+| Metric | Verified Value |
+|---|---|
+| Date Range | `2026-06-27` → `2026-12-23` (180 days, synthetic) |
+| Total Bookings | `2,336` (`2,091` valid, `183` cancelled, `62` no-show) |
+| Net Revenue | `₹964,072.84` (exact match between SQL & TypeScript) |
+| Average Order Value | `₹461.06` |
+| Unique / Repeat Customers | `492` unique / `328` repeat (`66.7%`) |
+| Cancellation / No-Show Rate | `7.8%` / `2.7%` |
+| Est. Lost Revenue | `₹125,065.00` |
+| Prepaid vs Pay at Café No-Show | `1.57%` (Prepaid) vs `6.14%` (Pay at Café) |
+
+### 5. Analytics Assets & Quickstart
+
+- **Phase 1 — Migration & Demo Seed:**
+  - Migration: `supabase/migrations/20261224000000_analytics_foundation.sql` (additive, no dropped tables)
+  - Demo generator: `npm run seed:demo` → writes `supabase/seed_demo_analytics.sql` and 3 Excel-ready CSVs in `analytics/data/`
+- **Phase 2 — Business SQL Portfolio (`/sql`):**
+  - 6 commented files (24 queries) using `JOIN`, `CASE`, subqueries, CTEs, `RANK()`, `DENSE_RANK()`, `LAG()`, `LEAD()`, rolling window frames, and `PERCENTILE_CONT`. See [`sql/00_README.md`](sql/00_README.md).
+- **Phase 3 — Admin BI Dashboard (`/admin?tab=analytics`):**
+  - Interactive Recharts suite (Overview, Bookings & Heatmap, Revenue & Menu, Customers & RFM, Cancellations & Insights), global filters, formula tooltips, demo badge, `"Not enough data"` guard, and **4 UTF-8 BOM CSV exports** safe for Excel.
+- **Phase 4 — Python EDA & Forecasting (`/analytics`):**
+  - `analytics/cafeq_eda_and_forecast.py` & `analytics/cafeq_eda_and_forecast.ipynb` (Colab & VS Code ready). See [`analytics/README.md`](analytics/README.md).
+- **Excel / Power BI Quick Guide:**
+  - Click **Bookings CSV / Items CSV / Menu CSV / RFM CSV** inside Admin → Analytics (or open `analytics/data/demo_*.csv`).
+  - All exports include a UTF-8 BOM (`₹` renders cleanly) and formula-injection escaping. Build PivotTables on `booking_code`, `clean_category`, `date`, and `segment`.
+
+### 6. Automated Verification
+```powershell
+npm.cmd run seed:demo
+npx.cmd tsx tests/analytics-foundation.test.ts   # Phase 1: migration, triggers, views, idempotency
+npx.cmd tsx tests/sql-portfolio.test.ts          # Phase 2: all 24 SQL queries in PGlite
+npx.cmd tsx tests/analytics-engine.test.ts       # Phase 3: KPI parity vs SQL + CSV safety
+npm.cmd run build                                # Production Vite build
+```
+
+### 7. Screenshots (Add After Running Locally)
+- `docs/screenshots/analytics-overview.png` — *Overview KPIs & Revenue Trend*
+- `docs/screenshots/analytics-heatmap.png` — *Weekday × Hour Demand Heatmap*
+- `docs/screenshots/analytics-menu.png` — *Top Items & Category Share*
+- `docs/screenshots/analytics-rfm.png` — *RFM Customer Segments*
+
+### 8. Honest Limitations & Production Security Notes
+- **Data limits:** `cost_price` values in demo seed are *estimated* ratios; no website-visit funnel tracking exists yet, so conversion measures *order completion*, not visit-to-booking conversion.
+- **Statistical honesty:** Comparisons (e.g., Prepaid vs Pay at Café no-show rates) show **correlation**, not proven causation.
+- **Security awareness (pre-existing items to harden before real production use):**
+  - Older migration `20261026000000_fix_user_auth_and_booking_rls.sql` opened `SELECT USING (true)` on `users` and `bookings` for `anon`. Move authentication to Supabase Auth and restrict RLS policies before handling real customer PII.
+  - `.env.example` contains development defaults under `VITE_*` prefixes (never use default passwords or put `SUPABASE_SERVICE_ROLE_KEY` in any `VITE_*` variable).
+  - Run `supabase/migrations/20261224000000_analytics_foundation.sql` manually in Supabase only after reviewing it; `supabase/seed_demo_analytics.sql` is optional and removable with `DELETE FROM public.bookings WHERE is_demo = true AND code LIKE 'DEMO-%';`.

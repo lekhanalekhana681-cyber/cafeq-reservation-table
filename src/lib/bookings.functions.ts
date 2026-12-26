@@ -130,6 +130,7 @@ const bookingSchema = z.object({
   scheduledAt: z.string().nullable().optional(),
   paymentExpiresAt: z.string().nullable().optional(),
   forfeitReason: z.string().nullable().optional(),
+  isDemo: z.boolean().optional(),
 });
 
 import { getOutOfStockItemIds } from "@/lib/stock";
@@ -311,6 +312,7 @@ function mapBookingRow(d: BookingRow): BookingInput {
     userId: d.user_id || undefined,
     ...mapOrderTypeFields(d),
     status: (d.status as BookingStatus) || "confirmed",
+    isDemo: Boolean((d as { is_demo?: boolean }).is_demo || d.code?.startsWith("DEMO-")),
   };
 }
 

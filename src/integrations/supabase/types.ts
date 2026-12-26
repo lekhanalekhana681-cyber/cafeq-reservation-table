@@ -69,6 +69,7 @@ export interface Database {
           payment_expires_at?: string | null;
           forfeited_at?: string | null;
           forfeit_reason?: string | null;
+          is_demo?: boolean;
         };
         Insert: {
           id?: string;
@@ -129,6 +130,7 @@ export interface Database {
           payment_expires_at?: string | null;
           forfeited_at?: string | null;
           forfeit_reason?: string | null;
+          is_demo?: boolean;
         };
         Update: {
           id?: string;
@@ -189,6 +191,7 @@ export interface Database {
           payment_expires_at?: string | null;
           forfeited_at?: string | null;
           forfeit_reason?: string | null;
+          is_demo?: boolean;
         };
       };
       users: {
@@ -237,6 +240,7 @@ export interface Database {
           favorite_items: Json;
           first_visited_at: string;
           last_visited_at: string;
+          is_demo?: boolean;
         };
         Insert: {
           id?: string;
@@ -248,6 +252,7 @@ export interface Database {
           favorite_items?: Json;
           first_visited_at?: string;
           last_visited_at?: string;
+          is_demo?: boolean;
         };
         Update: {
           id?: string;
@@ -259,6 +264,7 @@ export interface Database {
           favorite_items?: Json;
           first_visited_at?: string;
           last_visited_at?: string;
+          is_demo?: boolean;
         };
       };
       events: {
@@ -329,6 +335,7 @@ export interface Database {
           tag: string | null;
           image_url: string | null;
           prep_time_minutes: number;
+          cost_price?: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -344,6 +351,7 @@ export interface Database {
           tag?: string | null;
           image_url?: string | null;
           prep_time_minutes?: number;
+          cost_price?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -359,6 +367,7 @@ export interface Database {
           tag?: string | null;
           image_url?: string | null;
           prep_time_minutes?: number;
+          cost_price?: number | null;
           created_at?: string;
           updated_at?: string;
         };

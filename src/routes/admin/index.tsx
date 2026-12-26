@@ -54,6 +54,7 @@ import {
   ShoppingBag,
   Bike,
   MapPin,
+  BarChart3,
 } from "lucide-react";
 import {
   normalizeOrderType,
@@ -63,6 +64,7 @@ import {
 import { formatItemProgress, ITEM_STATUS_LABELS } from "@/lib/order-items";
 import { PaymentsPanel } from "@/components/admin/PaymentsPanel";
 import { WifiSettingsPanel } from "@/components/admin/WifiSettingsPanel";
+import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { formatPaise, PAYMENT_STATE_LABELS, paymentStatusLabel } from "@/lib/prepayment";
 import { toast } from "sonner";
 import { getDeliveryLogs, type DeliveryLogRecord } from "@/lib/notifications";
@@ -149,20 +151,20 @@ function AdminDashboardPage() {
   const [resetStaffPasswordInput, setResetStaffPasswordInput] = useState("");
 
   const searchParams = Route.useSearch();
-  // Top-level Admin View Tab ("reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi")
-  const [activeAdminTab, setActiveAdminTab] = useState<"reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi">(
-    (["reservations", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab as string)
+  // Top-level Admin View Tab ("reservations" | "analytics" | "menu" | "notifications" | "logs" | "payments" | "wifi")
+  const [activeAdminTab, setActiveAdminTab] = useState<"reservations" | "analytics" | "menu" | "notifications" | "logs" | "payments" | "wifi">(
+    (["reservations", "analytics", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab as string)
       ? (searchParams.tab as any)
       : "reservations")
   );
 
   useEffect(() => {
-    if (searchParams.tab && ["reservations", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab)) {
+    if (searchParams.tab && ["reservations", "analytics", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab)) {
       setActiveAdminTab(searchParams.tab as any);
     }
   }, [searchParams.tab]);
 
-  const handleSelectAdminTab = (tab: "reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi") => {
+  const handleSelectAdminTab = (tab: "reservations" | "analytics" | "menu" | "notifications" | "logs" | "payments" | "wifi") => {
     setActiveAdminTab(tab);
     navigate({ search: { tab } });
   };
@@ -591,13 +593,13 @@ function AdminDashboardPage() {
       if (logsSearch.trim()) {
         const query = logsSearch.toLowerCase().trim();
         const recipient = (log.recipient || "").toLowerCase();
-        const event = (log.event || "").toLowerCase();
-        const subject = (log.subject || "").toLowerCase();
-        const bookingCode = (log.booking_code || "").toLowerCase();
+        const event = (log.eventType || "").toLowerCase();
+        const preview = (log.messagePreview || "").toLowerCase();
+        const bookingCode = (log.bookingCode || "").toLowerCase();
         if (
           !recipient.includes(query) &&
           !event.includes(query) &&
-          !subject.includes(query) &&
+          !preview.includes(query) &&
           !bookingCode.includes(query)
         ) {
           return false;
@@ -943,6 +945,18 @@ function AdminDashboardPage() {
             >
               <Wifi className="size-4" />
               <span>WiFi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectAdminTab("analytics")}
+              className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                activeAdminTab === "analytics"
+                  ? "bg-amber-600 text-neutral-950 shadow-md font-bold"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <BarChart3 className="size-4" />
+              <span>Analytics</span>
             </button>
           </div>
 
@@ -1923,6 +1937,16 @@ function AdminDashboardPage() {
         {activeAdminTab === "payments" && <PaymentsPanel defaultIdentifier={admin?.email} />}
 
         {activeAdminTab === "wifi" && <WifiSettingsPanel defaultIdentifier={admin?.email} />}
+
+        {/* Tab 7: Business Intelligence & Data Analytics */}
+        {activeAdminTab === "analytics" && (
+          <AnalyticsPanel
+            bookings={bookings}
+            loading={loading}
+            refreshing={refreshing}
+            onRefresh={loadBookings}
+          />
+        )}
 
         {activeAdminTab === "logs" && (
           <div className="space-y-6">
