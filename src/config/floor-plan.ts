@@ -55,12 +55,17 @@ export function isValidTableCode(raw?: string | null): boolean {
 
 /**
  * Resolve the website base URL for generated QR codes.
- * Reads BASE_URL / VITE_BASE_URL / APP_BASE_URL from env (ignoring Vite's default "/"),
- * falling back to window.location.origin in the browser.
+ * Priority:
+ * 1. Explicit non-localhost URL from VITE_BASE_URL / APP_BASE_URL / BASE_URL.
+ * 2. Live browser origin (window.location.origin) — so QR codes automatically
+ *    point to the real hosted domain instead of localhost.
+ * 3. Any remaining localhost env URL (local dev only).
  */
 export function getQrBaseUrl(): string {
   const isFullUrl = (v: unknown): v is string =>
     typeof v === "string" && /^https?:\/\//i.test(v.trim());
+  const isLocalHostUrl = (v: string): boolean =>
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(v.trim());
 
   const procEnv: Record<string, string | undefined> =
     typeof process !== "undefined" && process?.env ? process.env : {};
@@ -73,13 +78,28 @@ export function getQrBaseUrl(): string {
     procEnv.VITE_BASE_URL,
     procEnv.APP_BASE_URL,
   ];
+
+  // 1. Prefer an explicit public (non-localhost) env URL
   for (const c of candidates) {
-    if (isFullUrl(c)) return c.trim().replace(/\/+$/, "");
+    if (isFullUrl(c) && !isLocalHostUrl(c)) {
+      return c.trim().replace(/\/+$/, "");
+    }
   }
+
+  // 2. Use the real browser origin (works automatically on Vercel / Netlify / LAN IP)
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin.replace(/\/+$/, "");
   }
+
+  // 3. Fallback for local SSR / scripts
+  for (const c of candidates) {
+    if (isFullUrl(c)) return c.trim().replace(/\/+$/, "");
+  }
   return "http://localhost:3000";
+}
+
+export function isLocalQrUrl(url: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test((url || "").trim());
 }
 
 /** Build the QR ordering URL for a table, e.g. https://cafeq.app/menu?table=G2 */

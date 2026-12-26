@@ -13,6 +13,7 @@ import {
   GARDEN_TABLES,
   getQrBaseUrl,
   INDOOR_TABLES,
+  isLocalQrUrl,
   type FloorTable,
 } from "@/config/floor-plan";
 import { getCurrentAdmin, getCurrentKitchen } from "@/lib/auth";
@@ -185,7 +186,7 @@ function TableQrCodesPage() {
           <div className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="flex-1 space-y-1.5">
               <Label htmlFor="qr-base-url" className="text-xs text-neutral-300">
-                Website Base URL (from <code className="text-amber-400">BASE_URL</code> / <code className="text-amber-400">VITE_BASE_URL</code>)
+                Website Base URL (from <code className="text-amber-400">BASE_URL</code> / <code className="text-amber-400">VITE_BASE_URL</code>, or live site URL)
               </Label>
               <Input
                 id="qr-base-url"
@@ -194,6 +195,11 @@ function TableQrCodesPage() {
                 placeholder="https://your-cafeq-domain.vercel.app"
                 className="bg-neutral-950 border-neutral-700 text-neutral-100 font-mono text-xs"
               />
+              {isLocalQrUrl(baseUrl) && (
+                <p role="alert" className="text-[11px] text-amber-400">
+                  Warning: Phones cannot open <code>localhost</code> links. Replace this with your live hosted URL (e.g. <code>https://your-app.vercel.app</code>) or your computer&apos;s Wi-Fi IP (e.g. <code>http://192.168.x.x:3000</code>) before printing or scanning.
+                </p>
+              )}
             </div>
 
             <div className="inline-flex rounded-xl bg-neutral-950 border border-neutral-800 p-1 gap-1 shrink-0">
