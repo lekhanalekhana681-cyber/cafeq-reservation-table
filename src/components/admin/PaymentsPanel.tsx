@@ -27,6 +27,15 @@ import {
   type PaymentState,
   type PreorderPaymentMode, paymentStatusLabel } from "@/lib/prepayment";
 import { getCafeSettings } from "@/lib/settings.functions";
+import {
+  computeGroupTotalWithTax,
+  computeMemberTotalWithTax,
+  getMemberPaymentStatusLabel,
+  listAllGroupOrders,
+  markMemberPaid,
+  saveGroupOrder,
+  type GroupOrder,
+} from "@/lib/group-order";
 
 const TOKEN_KEY = "cafeq_payments_admin_token";
 
@@ -117,6 +126,30 @@ export function PaymentsPanel({ defaultIdentifier }: { defaultIdentifier?: strin
     refundCutoffMinutes: 30,
   });
   const [savingSettings, setSavingSettings] = useState(false);
+  const [groupOrders, setGroupOrders] = useState<GroupOrder[]>([]);
+
+  const loadGroups = useCallback(async () => {
+    try {
+      setGroupOrders(await listAllGroupOrders());
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    loadGroups();
+  }, [loadGroups]);
+
+  const handleMarkGroupCashPaid = async (group: GroupOrder, memberId: string, memberName: string) => {
+    const updated = markMemberPaid(group, memberId, "cash", "CASH_RECEIVED_BY_STAFF");
+    if (!updated) {
+      toast.info(`${memberName} is already marked Paid.`);
+      return;
+    }
+    await saveGroupOrder(updated);
+    toast.success(`Marked ${memberName}'s cash share as Paid for ${group.code}!`);
+    await loadGroups();
+  };
 
   const lock = useCallback((message?: string) => {
     try {
@@ -574,6 +607,85 @@ export function PaymentsPanel({ defaultIdentifier }: { defaultIdentifier?: strin
                 </article>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      {/* Group Orders & Cash Verification (Staff Only) */}
+      <section className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold text-sm text-neutral-100">Group Orders — Split Bills &amp; Cash Verification</h3>
+            <p className="text-[11px] text-neutral-400">
+              View each member&apos;s items and mark Cash Pending shares as Paid once received at the counter.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={loadGroups} className="h-8 text-xs border-neutral-700 bg-transparent text-neutral-300">
+            <RefreshCw className="size-3.5 mr-1.5" /> Refresh Groups
+          </Button>
+        </div>
+
+        {groupOrders.length === 0 ? (
+          <p className="text-xs text-neutral-500 py-4 text-center">No group orders found yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {groupOrders.map((g) => (
+              <article key={g.code} className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-mono font-bold text-amber-400">{g.code}</span>
+                    {g.orderCode && <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-300">Order #{g.orderCode}</Badge>}
+                    <span className="text-neutral-400">Table {g.tableNumber} · Starter: {g.starterName}</span>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-neutral-100">
+                    Total {formatPaise(Math.round(computeGroupTotalWithTax(g.items) * 100))}
+                  </span>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {g.members.map((m) => {
+                    const mItems = g.items.filter((it) => it.addedById === m.id);
+                    const mTotal = computeMemberTotalWithTax(g.items, m.id);
+                    const label = getMemberPaymentStatusLabel(m.paymentStatus);
+                    return (
+                      <div key={m.id} className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-2.5 text-[11px] flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-neutral-200 truncate">
+                            {m.name} · {formatPaise(Math.round(mTotal * 100))}
+                          </p>
+                          <p className="text-neutral-500 truncate">
+                            {mItems.length > 0 ? mItems.map((it) => `${it.qty}× ${it.name}`).join(", ") : "No items"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] ${
+                              m.paymentStatus === "paid"
+                                ? "border-emerald-500/40 text-emerald-300"
+                                : m.paymentStatus === "cash_pending"
+                                ? "border-amber-500/40 text-amber-300"
+                                : "border-neutral-700 text-neutral-400"
+                            }`}
+                          >
+                            {label}
+                          </Badge>
+                          {m.paymentStatus === "cash_pending" && (
+                            <Button
+                              size="sm"
+                              className="h-7 px-2 text-[10px] bg-emerald-700 hover:bg-emerald-600 text-white"
+                              onClick={() => handleMarkGroupCashPaid(g, m.id, m.name)}
+                            >
+                              Mark Cash Received
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </section>
