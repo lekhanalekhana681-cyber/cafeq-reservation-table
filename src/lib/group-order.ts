@@ -1,11 +1,12 @@
 /**
  * CafeQ Group Order Service
- * Shared real-time table cart with member ownership rules, bill splitting
- * (equal / by items / starter pays all), unpaid-share timeout/refunds, and
- * single KDS order dispatch ONLY after 100% of the total is paid.
- *
- * Syncs across tabs via BroadcastChannel + localStorage, and across devices
- * via Supabase `cafe_settings` (`group_order:<CODE>`) when connected.
+ * Shared real-time table cart with:
+ * - Member identity verified by name + mobile number (for secure Leave / Rejoin)
+ * - Starter role handoff when starter leaves
+ * - Paid-member item locking (paid members who leave keep their paid items in the order)
+ * - Unpaid-member leave cleanup (removes only unpaid items belonging to that member)
+ * - Exact per-member totals incl. CGST 2.5% + SGST 2.5%
+ * - Single KDS order dispatch ONLY when all remaining items are paid
  */
 
 import { getPublicClient } from "./bookings.functions";
@@ -15,8 +16,16 @@ export type SplitMode = "equal" | "by_items" | "starter_pays_all";
 export type GroupMember = {
   id: string;
   name: string;
+  /** Digits-only mobile number used to verify rejoin identity */
+  phone: string;
   isStarter: boolean;
+  /** Whether the member is currently active in the room (false after Leave Group) */
+  isActive: boolean;
+  hasPaid: boolean;
+  paymentRef?: string;
+  paidAt?: string;
   joinedAt: string;
+  leftAt?: string | null;
 };
 
 export type GroupCartItem = {
@@ -59,7 +68,7 @@ export type GroupOrder = {
 };
 
 export const GROUP_PAYMENT_WINDOW_MINUTES = 15;
-const TAX_RATE = 0.05; // CGST 2.5% + SGST 2.5%
+export const GROUP_TAX_RATE = 0.05; // CGST 2.5% + SGST 2.5%
 const STORAGE_PREFIX = "cafeq_group_order_";
 const CHANNEL_NAME = "cafeq_group_order_bus";
 
@@ -72,12 +81,18 @@ if (typeof window !== "undefined" && "BroadcastChannel" in window) {
   }
 }
 
+export function normalizePhoneDigits(raw: string): string {
+  return (raw || "").replace(/\D/g, "").slice(-10);
+}
+
+export function isValidGroupPhone(raw: string): boolean {
+  return normalizePhoneDigits(raw).length === 10;
+}
+
 export function generateGroupCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "GRP-";
-  for (let i = 0; i < 4; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
-  }
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
   return out;
 }
 
@@ -93,50 +108,81 @@ export function computeGroupSubtotal(items: GroupCartItem[]): number {
 
 export function computeGroupTotalWithTax(items: GroupCartItem[]): number {
   const subtotal = computeGroupSubtotal(items);
-  return Math.round(subtotal * (1 + TAX_RATE) * 100) / 100;
+  return Math.round(subtotal * (1 + GROUP_TAX_RATE) * 100) / 100;
+}
+
+export function computeMemberSubtotal(items: GroupCartItem[], memberId: string): number {
+  return (
+    Math.round(
+      items
+        .filter((it) => it.addedById === memberId)
+        .reduce((sum, it) => sum + it.price * it.qty, 0) * 100
+    ) / 100
+  );
+}
+
+export function computeMemberTotalWithTax(items: GroupCartItem[], memberId: string): number {
+  const sub = computeMemberSubtotal(items, memberId);
+  return Math.round(sub * (1 + GROUP_TAX_RATE) * 100) / 100;
+}
+
+/** True only if this member owns the item AND hasn't already paid for their share. */
+export function canMemberEditItem(
+  memberId: string,
+  item: Pick<GroupCartItem, "addedById">,
+  memberHasPaid = false
+): boolean {
+  return Boolean(memberId && item.addedById === memberId && !memberHasPaid);
 }
 
 /**
- * Computes exact per-person shares rounded to 2 decimals so they always sum to the exact total.
+ * Exact per-person shares rounded to 2 decimals so they always sum to the group total.
+ * Preserves paid status for members who already paid individually.
  */
-export function computeGroupShares(group: Pick<GroupOrder, "members" | "items" | "splitMode" | "starterId">): GroupShare[] {
+export function computeGroupShares(
+  group: Pick<GroupOrder, "members" | "items" | "splitMode" | "starterId">
+): GroupShare[] {
+  const relevantMembers = group.members.filter(
+    (m) => m.isActive || m.hasPaid || computeMemberSubtotal(group.items, m.id) > 0
+  );
   const total = computeGroupTotalWithTax(group.items);
-  const members = group.members;
-  if (members.length === 0 || total <= 0) return [];
+  if (relevantMembers.length === 0 || total <= 0) return [];
 
   if (group.splitMode === "starter_pays_all") {
-    const starter = members.find((m) => m.id === group.starterId) || members[0];
-    return members.map((m) => ({
+    const starter = relevantMembers.find((m) => m.id === group.starterId) || relevantMembers[0];
+    return relevantMembers.map((m) => ({
       memberId: m.id,
       memberName: m.name,
       amount: m.id === starter.id ? total : 0,
-      status: m.id === starter.id ? "pending" : "paid",
+      status: m.hasPaid || m.id !== starter.id ? "paid" : "pending",
+      paymentRef: m.paymentRef,
+      paidAt: m.paidAt,
     }));
   }
 
   if (group.splitMode === "equal") {
     const totalPaise = Math.round(total * 100);
-    const base = Math.floor(totalPaise / members.length);
-    let remainder = totalPaise - base * members.length;
-    return members.map((m) => {
+    const base = Math.floor(totalPaise / relevantMembers.length);
+    let remainder = totalPaise - base * relevantMembers.length;
+    return relevantMembers.map((m) => {
       const sharePaise = base + (remainder > 0 ? 1 : 0);
       if (remainder > 0) remainder--;
       return {
         memberId: m.id,
         memberName: m.name,
         amount: sharePaise / 100,
-        status: "pending",
+        status: m.hasPaid ? "paid" : "pending",
+        paymentRef: m.paymentRef,
+        paidAt: m.paidAt,
       };
     });
   }
 
-  // "by_items": each member pays their own items + proportional share of GST
+  // "by_items": each member pays their own items + proportional GST
   const subtotal = computeGroupSubtotal(group.items);
   const totalPaise = Math.round(total * 100);
-  const rawShares = members.map((m) => {
-    const memberSub = group.items
-      .filter((it) => it.addedById === m.id)
-      .reduce((sum, it) => sum + it.price * it.qty, 0);
+  const rawShares = relevantMembers.map((m) => {
+    const memberSub = computeMemberSubtotal(group.items, m.id);
     const ratio = subtotal > 0 ? memberSub / subtotal : 0;
     return { member: m, paise: Math.floor(totalPaise * ratio) };
   });
@@ -149,17 +195,125 @@ export function computeGroupShares(group: Pick<GroupOrder, "members" | "items" |
     memberId: r.member.id,
     memberName: r.member.name,
     amount: r.paise / 100,
-    status: r.paise === 0 ? "paid" : "pending",
+    status: r.member.hasPaid || r.paise === 0 ? "paid" : "pending",
+    paymentRef: r.member.paymentRef,
+    paidAt: r.member.paidAt,
   }));
 }
 
-export function isGroupFullyPaid(group: Pick<GroupOrder, "shares">): boolean {
-  if (group.shares.length === 0) return false;
-  return group.shares.every((s) => s.amount <= 0 || s.status === "paid");
+/** True when every remaining item in the group belongs to a paid member (and there is at least one item). */
+export function areAllRemainingItemsPaid(group: Pick<GroupOrder, "members" | "items">): boolean {
+  if (group.items.length === 0) return false;
+  const paidIds = new Set(group.members.filter((m) => m.hasPaid).map((m) => m.id));
+  return group.items.every((it) => paidIds.has(it.addedById));
 }
 
-export function canMemberEditItem(memberId: string, item: Pick<GroupCartItem, "addedById">): boolean {
-  return Boolean(memberId && item.addedById === memberId);
+export function isGroupFullyPaid(group: Pick<GroupOrder, "shares" | "members" | "items">): boolean {
+  if (group.items.length === 0) return false;
+  if (group.shares.length > 0 && group.shares.every((s) => s.amount <= 0 || s.status === "paid")) {
+    return true;
+  }
+  return areAllRemainingItemsPaid(group);
+}
+
+/**
+ * Join or securely rejoin a group using name + 10-digit mobile number.
+ * - If a member with the same phone already exists, name must also match (case-insensitive);
+ *   restores their exact member record (no duplicates) with their items and payment status.
+ * - If a member with the same phone exists with a DIFFERENT name, rejects the attempt.
+ */
+export function joinOrRejoinGroup(
+  group: GroupOrder,
+  rawName: string,
+  rawPhone: string
+): { ok: true; group: GroupOrder; member: GroupMember; rejoined: boolean } | { ok: false; error: string } {
+  const name = rawName.trim();
+  const phone = normalizePhoneDigits(rawPhone);
+  if (!name) return { ok: false, error: "Please enter your name." };
+  if (phone.length !== 10) return { ok: false, error: "Please enter a valid 10-digit mobile number." };
+
+  const existing = group.members.find((m) => normalizePhoneDigits(m.phone) === phone);
+  if (existing) {
+    if (existing.name.trim().toLowerCase() !== name.toLowerCase()) {
+      return {
+        ok: false,
+        error: "That mobile number belongs to another member in this group. Name and mobile number must match to rejoin.",
+      };
+    }
+    const restored: GroupMember = { ...existing, isActive: true, leftAt: null };
+    const nextMembers = group.members.map((m) => (m.id === existing.id ? restored : m));
+    return {
+      ok: true,
+      group: { ...group, members: nextMembers },
+      member: restored,
+      rejoined: true,
+    };
+  }
+
+  const newMember: GroupMember = {
+    id: generateMemberId(),
+    name,
+    phone,
+    isStarter: false,
+    isActive: true,
+    hasPaid: false,
+    joinedAt: new Date().toISOString(),
+  };
+  return {
+    ok: true,
+    group: { ...group, members: [...group.members, newMember] },
+    member: newMember,
+    rejoined: false,
+  };
+}
+
+/**
+ * Handles a member leaving the group:
+ * - If they already PAID: keep their paid items in the order and mark them inactive.
+ * - If they have NOT paid: remove their unpaid items so remaining items can be checked out.
+ * - If they were the STARTER: pass the starter role to the next active member (if any).
+ */
+export function leaveGroupOrder(group: GroupOrder, memberId: string): GroupOrder {
+  const target = group.members.find((m) => m.id === memberId);
+  if (!target) return group;
+
+  const nowIso = new Date().toISOString();
+  let nextMembers = group.members.map((m) =>
+    m.id === memberId ? { ...m, isActive: false, isStarter: false, leftAt: nowIso } : m
+  );
+
+  // Keep paid member's items locked in the order; drop unpaid leaver's items
+  const nextItems = target.hasPaid
+    ? group.items
+    : group.items.filter((it) => it.addedById !== memberId);
+
+  let nextStarterId = group.starterId;
+  let nextStarterName = group.starterName;
+
+  if (group.starterId === memberId) {
+    const replacement = nextMembers.find((m) => m.isActive);
+    if (replacement) {
+      nextStarterId = replacement.id;
+      nextStarterName = replacement.name;
+      nextMembers = nextMembers.map((m) =>
+        m.id === replacement.id ? { ...m, isStarter: true } : m
+      );
+    }
+  }
+
+  const updated: GroupOrder = {
+    ...group,
+    members: nextMembers,
+    items: nextItems,
+    starterId: nextStarterId,
+    starterName: nextStarterName,
+  };
+
+  // Recompute shares only if awaiting payment
+  if (updated.status === "awaiting_payment") {
+    updated.shares = computeGroupShares(updated);
+  }
+  return updated;
 }
 
 /** Save locally, broadcast across tabs, and persist to Supabase `cafe_settings` when available. */
@@ -187,7 +341,7 @@ export async function saveGroupOrder(group: GroupOrder): Promise<void> {
         .from("cafe_settings")
         .upsert({ key: `group_order:${code}`, value: JSON.stringify(updated) }, { onConflict: "key" });
     } catch {
-      // Ignore network/RLS errors gracefully — local fallback stays active
+      // Local fallback remains active
     }
   }
 }
@@ -279,7 +433,7 @@ export function subscribeToGroupOrder(code: string, callback: (group: GroupOrder
     loadGroupOrder(clean).then((g) => {
       if (g) callback(g);
     });
-  }, 6000);
+  }, 5000);
 
   return () => {
     if (channel) channel.removeEventListener("message", bcHandler);
