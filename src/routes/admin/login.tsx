@@ -148,7 +148,7 @@ function AdminLoginPage() {
               <UserCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-500" />
             </div>
             <p className="mt-1.5 text-[11px] text-neutral-500">
-              Dev Admin: <span className="font-mono text-amber-400">CafeQ</span> / <span className="font-mono text-amber-400">Cafe@123</span>
+              Use the administrator credentials configured in your environment.
             </p>
           </div>
 

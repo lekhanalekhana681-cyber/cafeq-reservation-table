@@ -69,6 +69,11 @@ export interface Database {
           payment_expires_at?: string | null;
           forfeited_at?: string | null;
           forfeit_reason?: string | null;
+          customer_id?: string | null;
+          cafe_table_id?: string | null;
+          slot_duration_minutes?: number;
+          is_synthetic?: boolean;
+          updated_at?: string;
         };
         Insert: {
           id?: string;
@@ -129,6 +134,11 @@ export interface Database {
           payment_expires_at?: string | null;
           forfeited_at?: string | null;
           forfeit_reason?: string | null;
+          customer_id?: string | null;
+          cafe_table_id?: string | null;
+          slot_duration_minutes?: number;
+          is_synthetic?: boolean;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -189,6 +199,11 @@ export interface Database {
           payment_expires_at?: string | null;
           forfeited_at?: string | null;
           forfeit_reason?: string | null;
+          customer_id?: string | null;
+          cafe_table_id?: string | null;
+          slot_duration_minutes?: number;
+          is_synthetic?: boolean;
+          updated_at?: string;
         };
       };
       users: {
@@ -200,6 +215,7 @@ export interface Database {
           role: string;
           password_hash: string;
           username?: string | null;
+          is_disabled?: boolean;
           created_at: string;
           updated_at?: string;
         };
@@ -211,6 +227,7 @@ export interface Database {
           role?: string;
           password_hash: string;
           username?: string | null;
+          is_disabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -222,6 +239,7 @@ export interface Database {
           role?: string;
           password_hash?: string;
           username?: string | null;
+          is_disabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -237,6 +255,9 @@ export interface Database {
           favorite_items: Json;
           first_visited_at: string;
           last_visited_at: string;
+          is_synthetic?: boolean;
+          created_at?: string;
+          updated_at?: string;
         };
         Insert: {
           id?: string;
@@ -248,6 +269,9 @@ export interface Database {
           favorite_items?: Json;
           first_visited_at?: string;
           last_visited_at?: string;
+          is_synthetic?: boolean;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -259,6 +283,9 @@ export interface Database {
           favorite_items?: Json;
           first_visited_at?: string;
           last_visited_at?: string;
+          is_synthetic?: boolean;
+          created_at?: string;
+          updated_at?: string;
         };
       };
       events: {
@@ -321,11 +348,14 @@ export interface Database {
           id: string;
           name: string;
           category: string;
+          category_id?: string | null;
           price: number;
+          cost?: number | null;
           description: string | null;
           is_veg: boolean;
           is_alcoholic: boolean;
           is_available: boolean;
+          is_active?: boolean;
           tag: string | null;
           image_url: string | null;
           prep_time_minutes: number;
@@ -336,11 +366,14 @@ export interface Database {
           id?: string;
           name: string;
           category: string;
+          category_id?: string | null;
           price: number;
+          cost?: number | null;
           description?: string | null;
           is_veg?: boolean;
           is_alcoholic?: boolean;
           is_available?: boolean;
+          is_active?: boolean;
           tag?: string | null;
           image_url?: string | null;
           prep_time_minutes?: number;
@@ -351,11 +384,14 @@ export interface Database {
           id?: string;
           name?: string;
           category?: string;
+          category_id?: string | null;
           price?: number;
+          cost?: number | null;
           description?: string | null;
           is_veg?: boolean;
           is_alcoholic?: boolean;
           is_available?: boolean;
+          is_active?: boolean;
           tag?: string | null;
           image_url?: string | null;
           prep_time_minutes?: number;
@@ -455,6 +491,293 @@ export interface Database {
           attempts?: number;
           booking_code?: string | null;
           created_at?: string;
+        };
+      };
+      menu_categories: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          display_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          display_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          name?: string;
+          display_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      cafe_tables: {
+        Row: {
+          id: string;
+          table_code: string;
+          table_type_id: string | null;
+          table_type_key: string;
+          label: string;
+          min_capacity: number;
+          max_capacity: number;
+          zone: "indoor" | "outdoor" | "bar" | "communal";
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          table_code: string;
+          table_type_id?: string | null;
+          table_type_key: string;
+          label: string;
+          min_capacity: number;
+          max_capacity: number;
+          zone?: "indoor" | "outdoor" | "bar" | "communal";
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          table_code?: string;
+          table_type_id?: string | null;
+          table_type_key?: string;
+          label?: string;
+          min_capacity?: number;
+          max_capacity?: number;
+          zone?: "indoor" | "outdoor" | "bar" | "communal";
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      orders: {
+        Row: {
+          id: string;
+          booking_id: string;
+          booking_code: string;
+          customer_id: string | null;
+          order_type: "DINE_IN" | "TAKEAWAY" | "DELIVERY";
+          status: string;
+          payment_state: string;
+          subtotal_paise: number;
+          cgst_paise: number;
+          sgst_paise: number;
+          packaging_charge_paise: number;
+          delivery_fee_paise: number;
+          total_paise: number;
+          is_synthetic: boolean;
+          ordered_at: string;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          booking_code: string;
+          customer_id?: string | null;
+          order_type?: "DINE_IN" | "TAKEAWAY" | "DELIVERY";
+          status?: string;
+          payment_state?: string;
+          subtotal_paise?: number;
+          cgst_paise?: number;
+          sgst_paise?: number;
+          packaging_charge_paise?: number;
+          delivery_fee_paise?: number;
+          total_paise?: number;
+          is_synthetic?: boolean;
+          ordered_at?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          booking_code?: string;
+          customer_id?: string | null;
+          order_type?: "DINE_IN" | "TAKEAWAY" | "DELIVERY";
+          status?: string;
+          payment_state?: string;
+          subtotal_paise?: number;
+          cgst_paise?: number;
+          sgst_paise?: number;
+          packaging_charge_paise?: number;
+          delivery_fee_paise?: number;
+          total_paise?: number;
+          is_synthetic?: boolean;
+          ordered_at?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          menu_item_id: string | null;
+          menu_category_id: string | null;
+          item_name_at_sale: string;
+          category_name_at_sale: string | null;
+          quantity: number;
+          unit_price_paise: number;
+          unit_cost_paise: number | null;
+          line_total_paise: number;
+          line_cost_paise: number | null;
+          fulfillment: string;
+          kitchen_status: string;
+          is_veg: boolean | null;
+          is_synthetic: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          menu_item_id?: string | null;
+          menu_category_id?: string | null;
+          item_name_at_sale: string;
+          category_name_at_sale?: string | null;
+          quantity: number;
+          unit_price_paise: number;
+          unit_cost_paise?: number | null;
+          fulfillment?: string;
+          kitchen_status?: string;
+          is_veg?: boolean | null;
+          is_synthetic?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          menu_item_id?: string | null;
+          menu_category_id?: string | null;
+          item_name_at_sale?: string;
+          category_name_at_sale?: string | null;
+          quantity?: number;
+          unit_price_paise?: number;
+          unit_cost_paise?: number | null;
+          fulfillment?: string;
+          kitchen_status?: string;
+          is_veg?: boolean | null;
+          is_synthetic?: boolean;
+          created_at?: string;
+        };
+      };
+      booking_status_history: {
+        Row: {
+          id: string;
+          booking_id: string;
+          booking_code: string;
+          old_status: string | null;
+          new_status: string;
+          changed_by: string;
+          source: string;
+          reason: string | null;
+          is_synthetic: boolean;
+          changed_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          booking_code: string;
+          old_status?: string | null;
+          new_status: string;
+          changed_by?: string;
+          source?: string;
+          reason?: string | null;
+          is_synthetic?: boolean;
+          changed_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          booking_code?: string;
+          old_status?: string | null;
+          new_status?: string;
+          changed_by?: string;
+          source?: string;
+          reason?: string | null;
+          is_synthetic?: boolean;
+          changed_at?: string;
+        };
+      };
+      booking_form_events: {
+        Row: {
+          id: string;
+          session_id: string;
+          event_name:
+            | "form_started"
+            | "order_type_selected"
+            | "slot_selected"
+            | "table_selected"
+            | "preorder_added"
+            | "checkout_started"
+            | "payment_failed"
+            | "booking_submitted"
+            | "form_abandoned";
+          order_type: string | null;
+          booking_code: string | null;
+          user_id: string | null;
+          step_number: number | null;
+          metadata: Json;
+          is_synthetic: boolean;
+          occurred_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_id: string;
+          event_name:
+            | "form_started"
+            | "order_type_selected"
+            | "slot_selected"
+            | "table_selected"
+            | "preorder_added"
+            | "checkout_started"
+            | "payment_failed"
+            | "booking_submitted"
+            | "form_abandoned";
+          order_type?: string | null;
+          booking_code?: string | null;
+          user_id?: string | null;
+          step_number?: number | null;
+          metadata?: Json;
+          is_synthetic?: boolean;
+          occurred_at?: string;
+        };
+        Update: {
+          id?: string;
+          session_id?: string;
+          event_name?:
+            | "form_started"
+            | "order_type_selected"
+            | "slot_selected"
+            | "table_selected"
+            | "preorder_added"
+            | "checkout_started"
+            | "payment_failed"
+            | "booking_submitted"
+            | "form_abandoned";
+          order_type?: string | null;
+          booking_code?: string | null;
+          user_id?: string | null;
+          step_number?: number | null;
+          metadata?: Json;
+          is_synthetic?: boolean;
+          occurred_at?: string;
         };
       };
       notification_preferences: {

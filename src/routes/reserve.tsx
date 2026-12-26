@@ -104,6 +104,7 @@ import {
   type OrderItem,
 } from "@/lib/bookings.functions";
 import { sendBookingConfirmationNotifications } from "@/lib/notifications.functions";
+import { trackBookingFormEvent } from "@/lib/form-events";
 import { getCafeSettings } from "@/lib/settings.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -298,7 +299,25 @@ function ReservePage() {
     if (newType !== "DINE_IN") {
       setWantFoodOnArrival(true);
     }
+
+    trackBookingFormEvent({
+      eventName: "order_type_selected",
+      orderType: newType,
+      userId: user?.id ?? null,
+      stepNumber: 1,
+    }).catch(() => {});
   };
+
+  // Track booking form funnel entry once per page visit
+  useEffect(() => {
+    trackBookingFormEvent({
+      eventName: "form_started",
+      orderType,
+      userId: user?.id ?? null,
+      stepNumber: 1,
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Require login to reserve
   useEffect(() => {
@@ -735,6 +754,15 @@ function ReservePage() {
     const checkoutMethod: CheckoutMethod = PAYMENT_OPTIONS[paymentOption].checkoutMethod ?? "razorpay";
 
     try {
+      trackBookingFormEvent({
+        eventName: "checkout_started",
+        orderType,
+        bookingCode,
+        userId: user?.id ?? null,
+        stepNumber: 3,
+        metadata: { has_preorder: items.length > 0, payment_option: paymentOption },
+      }).catch(() => {});
+
       const created = await createBooking({
         data: {
           code: bookingCode,

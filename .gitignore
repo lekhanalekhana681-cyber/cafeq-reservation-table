@@ -30,3 +30,9 @@ dist-ssr
 
 # TanStack / Vite caches
 .tanstack
+
+# Python virtualenvs & bytecode
+analytics/.venv/
+.venv/
+__pycache__/
+*.py[cod]

@@ -1,249 +1,242 @@
-# CafeQ - Table Reservation & Cafe Management System
+# CafeQ — Smart Café Reservation, Pre-Order & Business Intelligence Platform
 
-CafeQ is a modern cafe table reservation and operations management application with customer self-service booking and a dedicated Admin Management Console.
+CafeQ is a full-stack café reservation, pre-order, Kitchen Display System (KDS), and **end-to-end Business Intelligence & Data Analytics platform** built with **React, TypeScript, Vite, Supabase (PostgreSQL), Recharts, SQL, Excel/Power BI CSVs, and Python EDA/Forecasting**.
 
----
-
-## 🔐 Administrator Account Setup
-
-### Default Credentials (Development Only)
-- **Admin Username:** `CafeQ`
-- **Admin Email:** `admin@cafeq.com`
-- **Admin Password:** `Cafe@123`
-- **Admin Login Route:** `/admin/login`
-- **Admin Dashboard:** `/admin`
-
-> [!WARNING]
-> **CRITICAL SECURITY REQUIREMENT FOR PRODUCTION DEPLOYMENT**  
-> The default credentials (`CafeQ` / `Cafe@123`) are provided exclusively for local development and initial provisioning. **You MUST change the administrator password before deploying this application to production.**  
-> Update `ADMIN_USERNAME` and `ADMIN_PASSWORD` in your production environment variables / `.env` file, and change the password via the Admin Console UI before going live. Never commit production credentials to source control.
+> [!NOTE]
+> **Portfolio Data Disclaimer:** All analytics highlights shown below come from a **deterministic 6-month synthetic demo dataset** (`is_synthetic = true`, `2026-06-23` → `2026-12-22`, `Asia/Kolkata` timezone). Menu item COGS values are **editable synthetic estimates** (`cost_is_estimated = true`), not actual café recipe costs. Real customer transactions stay strictly separated (`is_synthetic = false`).
 
 ---
 
-## 🛠️ Environment Variables Configuration
+## ✨ What This Project Demonstrates (Data Analyst Portfolio)
 
-Copy `.env.example` to `.env` or set environment variables in your hosting environment:
+- **Relational PostgreSQL Data Warehouse** (`supabase/migrations/20261223000000_bi_data_foundation.sql`): normalized `menu_categories`, `menu_items` (with editable `cost`), `cafe_tables`, `orders`, `order_items` (**price & cost frozen at time of sale**), `booking_status_history`, `booking_form_events`, double-booking prevention, and Row Level Security (`owner`, `manager`, `staff`).
+- **10 Power BI-Ready SQL Views** (`supabase/migrations/20261224000000_bi_analytics_views.sql`): standardized in **`Asia/Kolkata`**, flat tabular schemas, `is_synthetic` slicer column, `security_invoker = true`.
+- **10 Commented Business Analysis SQL Queries** ([`/sql/`](sql/README.md)): `JOIN`, `CASE`, subqueries, CTEs, `RANK`, `DENSE_RANK`, `LAG`, `LEAD`, `NTILE`, window frames, and warehouse reconciliation.
+- **Python EDA & 30-Day Revenue Forecasting** ([`/analytics/`](analytics/README.md)): data quality audit, BCG menu engineering, RFM + K-Means clustering, cohort retention heatmap, and Holt-Winters vs. seasonal baseline holdout backtest (`MAE`/`RMSE`/`MAPE`).
+- **6 UTF-8 BOM CSV Exports** (`analytics/data/`): open directly in **Microsoft Excel** (renders `₹` cleanly) and **Power BI Desktop**.
+- **Interactive Power BI-Style BI Dashboard** (`/admin?tab=bi`): 6 tabs (**Overview**, **Bookings**, **Revenue**, **Customers**, **Insights**, **Manage & Export**), Recharts visualizations, weekday × hour heatmap, RFM segments, cohort retention matrix, global filters, role-based menu cost editing, and one-click CSV exports.
 
-```env
-# Supabase Configuration (Optional - falls back to persistent local storage)
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+---
 
-# Administrator Account Provisioning (Idempotent Seed Configuration)
-ADMIN_USERNAME=CafeQ
-ADMIN_PASSWORD=Cafe@123
-ADMIN_EMAIL=admin@cafeq.com
-ADMIN_NAME=CafeQ Master Administrator
-ADMIN_PHONE=+1-555-0199
+## 🗄️ Database Schema (ER Diagram)
+
+```mermaid
+erDiagram
+    customers ||--o{ bookings : "places"
+    users ||--o{ bookings : "optional login"
+    tables ||--o{ cafe_tables : "table type"
+    cafe_tables ||--o{ bookings : "assigned (no overlap)"
+    bookings ||--|| orders : "1:1 synced"
+    bookings ||--o{ booking_status_history : "audit trigger"
+    bookings ||--o{ payments : "payment ledger"
+    orders ||--o{ order_items : "contains"
+    menu_categories ||--o{ menu_items : "categorizes"
+    menu_items ||--o{ order_items : "price & cost snapshot"
+    users ||--o{ booking_form_events : "optional user"
+
+    customers {
+        uuid id PK
+        text phone UK
+        text name
+        int visit_count
+        int total_spent
+        bool is_synthetic
+    }
+    menu_categories {
+        uuid id PK
+        text slug UK
+        text name UK
+    }
+    menu_items {
+        uuid id PK
+        uuid category_id FK
+        text name UK
+        numeric price
+        numeric cost
+        bool cost_is_estimated
+    }
+    cafe_tables {
+        uuid id PK
+        text table_code UK
+        text table_type_key
+        int max_capacity
+        text zone
+    }
+    bookings {
+        uuid id PK
+        text code UK
+        uuid customer_id FK
+        uuid cafe_table_id FK
+        date date
+        text time
+        int slot_duration_minutes
+        text order_type
+        text status
+        bool is_synthetic
+    }
+    orders {
+        uuid id PK
+        uuid booking_id UK
+        bigint subtotal_paise
+        bigint cgst_paise
+        bigint sgst_paise
+        bigint total_paise
+        text status
+        bool is_synthetic
+    }
+    order_items {
+        uuid id PK
+        uuid order_id FK
+        uuid menu_item_id FK
+        int quantity
+        int unit_price_paise
+        int unit_cost_paise
+        bigint line_total_paise
+        bigint line_cost_paise
+        bool is_synthetic
+    }
+    booking_status_history {
+        uuid id PK
+        uuid booking_id FK
+        text old_status
+        text new_status
+        text changed_by
+        timestamptz changed_at
+    }
+    booking_form_events {
+        uuid id PK
+        text session_id
+        text event_name
+        text order_type
+        bool is_synthetic
+        timestamptz occurred_at
+    }
 ```
 
 ---
 
-## 🚀 Getting Started
+## 📊 KPI Definitions (Plain English)
 
-### 1. Install Dependencies
+All date, month, weekday, and hour reporting uses **`Asia/Kolkata` (IST)**.
+
+| KPI | Formula / Rule | Statuses Included |
+|---|---|---|
+| **Realized Revenue** | `SUM(total_paise) / 100` | **ONLY** `completed`, `billed` |
+| **Net Food Revenue** | `SUM(subtotal_paise) / 100` (before GST & parcel/delivery fees) | **ONLY** `completed`, `billed` |
+| **Estimated COGS** | `SUM(quantity × unit_cost_paise) / 100` (frozen at time of sale) | **ONLY** `completed`, `billed` |
+| **Estimated Gross Profit** | `Net Food Revenue − Estimated COGS` | **ONLY** `completed`, `billed` |
+| **Estimated Gross Margin %** | `(Gross Profit ÷ Net Food Revenue) × 100` | **ONLY** `completed`, `billed` |
+| **Average Order Value (AOV)** | `Realized Revenue ÷ Completed Orders` | **ONLY** `completed`, `billed` |
+| **Unrealized Lost Value** | `SUM(gross_order_value)` for cancelled & no-show bookings (shown separately — never in revenue) | `cancelled`, `no_show` |
+| **Cancellation Rate %** | `(Cancelled Bookings ÷ Total Bookings) × 100` | All bookings in filter |
+| **No-Show Rate %** | `(No-Show Bookings ÷ Total Bookings) × 100` | All bookings in filter |
+| **Returning Customer %** | `(Customers with ≥ 2 completed visits ÷ Unique customers) × 100` | **ONLY** `completed`, `billed` |
+| **MoM Revenue Growth %** | `(This Month − Last Month) ÷ Last Month × 100` (partial months `< 25 days` flagged explicitly) | **ONLY** `completed`, `billed` |
+| **Funnel Conversion %** | `(Sessions with booking_submitted ÷ Sessions with form_started) × 100` | `booking_form_events` |
+| **RFM Segments** | `NTILE(5)` scores for Recency (lower days = better), Frequency (completed orders), Monetary (total spend INR) | **ONLY** `completed`, `billed` |
+| **Cohort Retention %** | `%` of customers acquired in Month `M0` who completed another order in `M1`–`M5` | **ONLY** `completed`, `billed` |
+
+### Verified 6-Month Synthetic Snapshot (`2026-06-23` → `2026-12-22` IST)
+Reconciled directly between PostgreSQL `01_revenue_overview_and_kpis.sql` and the React dashboard (`npm.cmd run test:bi-dashboard`):
+- **Bookings:** `2,348` total (`2,000` completed/billed, `249` cancelled = `10.60%`, `59` no-show = `2.51%`)
+- **Realized Revenue:** `₹13,47,179.50` | **AOV:** `₹673.59` | **Est. Gross Profit:** `₹8,58,262.90` (`68.22%` margin)
+- **Returning Customers:** `83.61%` (`54` Champions generated `₹7.67L`; `49` At-Risk customers represent `₹2.07L` historical spend)
+- **Monthly Growth (full months):** `2026-07` (`₹1.95L`) → `2026-11` (`₹2.66L`), peaking at `+16.04%` MoM in October (`2026-06` and `2026-12` are partial months)
+
+---
+
+## 🚀 Setup & Running Locally
+
+### 1. App & Automated Verification (Zero Live DB Risk)
 ```bash
 npm install
-```
 
-### 2. Seed Administrator Account
-The seed script is idempotent; running it multiple times safely updates the existing admin record without creating duplicate entries:
+# Run all BI tests (real PostgreSQL via PGlite — no Docker or live Supabase needed!)
+npm run test:bi
 
-```bash
-npm run seed:admin
-```
-
-This script:
-1. Reads `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_EMAIL` from `.env` (or environment variables).
-2. Generates a secure salt and bcrypt password hash (`bcryptjs`). Never stores passwords in plain text.
-3. Generates the SQL migration script at `supabase/seed_admin.sql` for Supabase/PostgreSQL.
-4. Auto-seeds the browser storage for client-side offline development.
-
-### 3. Run Development Server
-```bash
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-### 3. Kitchen Staff Portal Setup
-- **Kitchen Username:** `Kitchen`
-- **Kitchen Email:** `kitchen@cafeq.com`
-- **Kitchen Password:** `Kitchen@123`
-- **Kitchen Login Route:** `/kitchen/login`
-- **Kitchen KDS Dashboard:** `/kitchen`
-
-> [!WARNING]
-> **CRITICAL SECURITY REQUIREMENT FOR PRODUCTION DEPLOYMENT**  
-> The default credentials (`Kitchen` / `Kitchen@123`) are provided exclusively for local development and initial provisioning. **You MUST change the kitchen password before deploying this application to production.**  
-> Update `KITCHEN_USERNAME` and `KITCHEN_PASSWORD` in your production environment variables / `.env` file, or manage credentials via the Admin Console.
-
----
-
-## 🛠️ Environment Variables Configuration
-
-Copy `.env.example` to `.env` or set environment variables in your hosting environment:
-
-```env
-# Supabase Configuration (Optional - falls back to persistent local storage)
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-
-# Administrator Account Provisioning (Idempotent Seed Configuration)
-ADMIN_USERNAME=CafeQ
-ADMIN_PASSWORD=Cafe@123
-ADMIN_EMAIL=admin@cafeq.com
-ADMIN_NAME=CafeQ Master Administrator
-ADMIN_PHONE=+91 90000 00001
-
-# Kitchen Staff Account Provisioning (Idempotent Seed Configuration)
-KITCHEN_USERNAME=Kitchen
-KITCHEN_PASSWORD=Kitchen@123
-KITCHEN_EMAIL=kitchen@cafeq.com
-KITCHEN_NAME=CafeQ Kitchen Staff
-KITCHEN_PHONE=+91 90000 00002
-```
-
----
-
-## 🚀 Getting Started
-
-### 1. Install Dependencies
-```bash
-npm install
-```
-
-### 2. Seed Default Accounts
-The seed scripts are idempotent; running them multiple times safely updates the existing records without creating duplicates:
-
-```bash
-# Seed Administrator
-npm run seed:admin
-
-# Seed Default Kitchen Staff
-npm run seed:kitchen
-```
-
-### 3. Run Automated Tests
-```bash
+# Run existing feature tests
 npm test
-```
 
-### 4. Run Development Server
-```bash
+# Production build
+npm run build
+
+# Start Vite dev server
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+*(On Windows PowerShell, use `npm.cmd` / `npx.cmd` if script execution policy blocks `npm.ps1`.)*
+
+### 2. Regenerating Synthetic Demo Data & CSV Exports
+```bash
+npx tsx scripts/seed-synthetic-bi.ts
+```
+Generates `supabase/seed_synthetic_bi.sql` (idempotent, `is_synthetic = true`) and 6 UTF-8 BOM CSVs in `analytics/data/`.
+
+### 3. Staging Supabase Setup (Never Run Unverified Changes on Production)
+1. Copy `.env.example` to `.env` and fill in your **staging** project's `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (never put `SUPABASE_SERVICE_ROLE_KEY` in `VITE_*` variables).
+2. Run the additive migrations in order:
+   - `supabase/migrations/20261223000000_bi_data_foundation.sql`
+   - `supabase/migrations/20261224000000_bi_analytics_views.sql`
+3. *(Optional, staging only)* Run `supabase/seed_synthetic_bi.sql` to load the 6-month synthetic demo dataset. Remove cleanly anytime using the commented `DELETE ... WHERE is_synthetic = true` block at the top of that file.
+
+### 4. Python EDA & 30-Day Forecasting
+See [`analytics/README.md`](analytics/README.md):
+```bash
+cd analytics
+python -m venv .venv
+pip install -r requirements.txt
+python eda_cafeq.py
+python forecast_revenue.py
+jupyter notebook cafeq_eda_and_forecasting.ipynb
+```
+
+### 5. Power BI Desktop & Excel
+- **Excel:** Open any file in `analytics/data/*.csv` directly (UTF-8 BOM preserves `₹`). Filter `is_realized_revenue = TRUE` for revenue pivot tables.
+- **Power BI:** Connect to your **staging** PostgreSQL `vw_bi_*` views (or import `analytics/data/*.csv`) and add a slicer on `is_synthetic`.
 
 ---
 
-## 📋 Features Overview
+## 🖼️ Python EDA & Forecasting Charts (Generated from Synthetic Data)
 
-### 1. Customer Portal
-- **Menu & Specialties:** Browse cafe dishes, beverages, and desserts. Out-of-stock items marked by the kitchen are automatically hidden in real time.
-- **Table Reservation:** Select table, party size, date, time slot, and special requests.
-- **Inline Food Pre-ordering:** Optional pre-order with live kitchen load buffering.
-- **Customer Authentication:** Register and login with secure bcrypt-hashed passwords.
-- **My Bookings:** View upcoming and past reservations with instant cancellation.
+All 6 charts below are generated directly from `analytics/data/*.csv` (`is_synthetic = true`, `Asia/Kolkata`) via `analytics/eda_cafeq.py` and `analytics/forecast_revenue.py`:
 
-### 2. Administrator Portal (`/admin/login`)
-- **Direct Navigation:** Click **"Admin"** in the top navigation bar or navigate to `/admin/login`.
-- **Flexible Login:** Authenticate using either **Username (`CafeQ`)** or **Email (`admin@cafeq.com`)** with password `Cafe@123`.
-- **Role Enforcement & Security:**
-  - Strict role check (`role === "admin"`). Normal customer and kitchen accounts receive an immediate `403 Access denied` message.
-  - Rate limiting protection: Locks after 5 failed attempts for 15 minutes.
-  - Automatic 2-hour session expiration.
-- **Operations Dashboard:**
-  - Real-time KPI summary cards (Today's bookings, Total bookings, Confirmed, Completed, Cancelled).
-  - Search by guest name, booking code, phone, or email.
-  - Filter by status and date.
-- **Manage Kitchen Staff:**
-  - Create new kitchen staff accounts directly from the console.
-  - Enable or disable kitchen staff access with one click.
-  - Reset kitchen staff passwords with secure bcrypt hashing.
+| Monthly Revenue & Est. Profit | Weekday × Hour Heatmap (IST) |
+|---|---|
+| ![Monthly Revenue & Est. Profit](analytics/outputs/01_monthly_revenue_profit.png) | ![Weekday x Hour Heatmap](analytics/outputs/02_weekday_hour_heatmap.png) |
 
-### 3. Kitchen Display System (KDS) Portal (`/kitchen/login` & `/kitchen`)
-- **Dedicated Route & Station:** Built specifically for kitchen line cooks, pastry chefs, and baristas.
-- **Strict Role Isolation:** Kitchen users can access only kitchen screens and are prevented from viewing the administrative management console. Administrators can access both.
-- **Live Real-time Orders Board:**
-  - Incoming orders update instantly via multi-channel real-time event bus (`BroadcastChannel`, WebSockets, and `StorageEvent`).
-  - Native Web Audio synthesizer chime alert when new paid or confirmed orders arrive.
-  - Highlighted "New" ticket badge.
-  - Displays ticket #, table number or order type (Dine-in, Takeaway, Delivery), item quantities, veg/non-veg indicator, and customer special instructions.
-- **Kanban Pipeline Columns:**
-  - `New Tickets` → `In Prep` → `Ready / Plated` → `Completed`, plus a dedicated `Cancelled` view.
-  - One-tap status buttons: **Accept & Prep**, **Mark Ready**, **Complete / Served**, and **Reject**.
-  - Marking an order "Ready" immediately triggers customer WhatsApp / SMS / In-App notifications.
-- **Color-Coded Running Prep Timers:**
-  - Live second-by-second elapsed timer on every card.
-  - 🟢 **Green:** Under 50% elapsed prep time.
-  - 🟡 **Yellow:** 50% - 100% elapsed prep time.
-  - 🔴 **Red:** Exceeded estimated prep time (Pulsating **OVERDUE** indicator).
-- **Kitchen Tools & Station Routing:**
-  - Filter by preparation station: *All Stations*, *Beverages*, *Momos*, *Fast Food*, *Desserts*, *Cocktails*.
-  - Filter by order type: *All Types*, *Dine-in*, *Takeaway*, *Delivery*.
-  - **Item-Level Checklist:** Tap individual items to mark them done as they are plated.
-  - **86 / Out of Stock Manager:** Toggle items unavailable with one tap; automatically hides them from the customer menu and reservation pre-order picker in real time.
-  - **Order Rejection with Reason:** Modal to enter cancellation reasons (e.g. ingredient shortage, kitchen capacity reached), recorded and displayed to guest and admin.
-  - **Top KPI Bar:** Live active queue count, average prep time today, and ready count.
-  - **Daily History View:** Searchable audit trail of today's accepted, plated, served, and rejected orders.
-  - **Touch & Wall Mount Ready:** High-contrast dark layout with HTML5 Fullscreen toggle.
+| Category Profit & Margin (Est. COGS) | RFM Segment Revenue |
+|---|---|
+| ![Category Profit & Margin](analytics/outputs/03_category_profit_margin.png) | ![RFM Segment Revenue](analytics/outputs/04_rfm_segment_revenue.png) |
+
+| Cohort Retention Matrix | 30-Day Revenue Forecast (80% Interval) |
+|---|---|
+| ![Cohort Retention](analytics/outputs/05_cohort_retention.png) | ![30-Day Revenue Forecast](analytics/outputs/06_revenue_forecast_30d.png) |
+
+### Forecast Backtest (Last 28-Day Holdout, INR)
+| Model | MAE | RMSE | MAPE % |
+|---|---:|---:|---:|
+| **Weekday-Seasonal Avg (Selected)** | ₹2,355.81 | ₹2,781.29 | **31.21%** |
+| Holt-Winters (Add, 7d) | ₹2,730.62 | ₹3,190.75 | 46.98% |
+| 7-Day Moving Avg (Baseline) | ₹3,584.24 | ₹4,261.97 | 66.41% |
+
+Projected next 30-day revenue: **₹2,61,952.73** (saved in `analytics/outputs/revenue_forecast_30d.csv`).
+
+### Dashboard Screenshots Checklist (After Connecting Staging Supabase)
+| View | Suggested Path | What to Show |
+|---|---|---|
+| Overview Tab | `docs/screenshots/bi-overview.png` | KPI grid, daily line chart, order type donut, amber synthetic badge |
+| Bookings Tab | `docs/screenshots/bi-bookings.png` | Weekday × Hour IST heatmap, funnel conversion, cancel/no-show comparison |
+| Revenue Tab | `docs/screenshots/bi-revenue.png` | Monthly revenue/profit combo chart, Menu Engineering BCG table |
+| Customers Tab | `docs/screenshots/bi-customers.png` | RFM segments, monthly cohort retention matrix, At-Risk win-back list |
+| Insights & Manage | `docs/screenshots/bi-insights.png` | Rule-based insights with recommendations + editable COGS manager |
 
 ---
 
-## 🧪 Testing the Flows
-
-### Testing Kitchen Terminal
-1. Navigate to `http://localhost:3000/kitchen/login`.
-2. Enter:
-   - **Username:** `Kitchen`
-   - **Password:** `Kitchen@123`
-3. Click **Unlock Kitchen Console**.
-4. You will arrive at the live KDS dashboard (`/kitchen`).
-5. Place a reservation with pre-ordered items on `/reserve` in another tab to observe the live audio chime, real-time ticket arrival, timer, and station filters.
-6. Open **86 / Out of Stock** in the kitchen header and mark an item out of stock, then verify it is hidden on `/menu`.
-
-### Testing Admin Console
-1. Navigate to `http://localhost:3000/admin/login`.
-2. Enter:
-   - **Admin Username:** `CafeQ`
-   - **Password:** `Cafe@123`
-3. Click **Authenticate & Open Console**.
-4. Notice the **Manage Kitchen Staff** button to add, disable, or reset kitchen staff accounts.
-
-
----
-
-## 💳 Pre-order Deposits (Razorpay)
-
-Pre-orders — takeaway orders, and dine-in orders with food pre-ordered for an arrival more than
-15 minutes away — require an online deposit (or full prepayment) before the kitchen sees them.
-Dine-in orders placed at the cafe and delivery orders are unchanged.
-
-**How it works**
-1. The database decides whether an order is a pre-order and prices it from `menu_items`
-   (amounts in integer paise). The order is stored as `pending_payment` and is hidden from the KDS.
-2. `/api/payments/create-order` creates a Razorpay order for the server-computed amount; the customer
-   pays in Razorpay Checkout (UPI, cards, netbanking, wallets).
-3. `/api/payments/verify` checks the signature and confirms the payment with Razorpay, then releases
-   the order to the kitchen. `/api/payments/webhook` does the same if the customer closes the tab.
-4. Unpaid orders expire after 15 minutes (`expire_unpaid_preorders`, every 5 min via pg_cron).
-5. Cancelling before the cutoff refunds the deposit automatically; after it, or on a no-show, the
-   deposit is forfeited. The cafe cancelling always refunds in full.
-
-Settings (mode, deposit %, minimum, cutoff) are edited in **Admin › Payments**, which also handles
-full/partial refunds, forfeits, no-shows and collecting the balance at the counter.
-
-**Setup**
-1. Run the migrations: `supabase db push`
-2. Supabase › Database › Extensions: enable **pg_cron**, then run the last migration again or
-   `select cron.schedule('expire-unpaid-preorders', '*/5 * * * *', 'select public.expire_unpaid_preorders()');`
-3. Vercel › Project › Settings › Environment Variables (Production + Preview), then redeploy:
-   `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SUPABASE_URL`,
-   `SUPABASE_SERVICE_ROLE_KEY` (optional: `PAYMENTS_ADMIN_SECRET`, `CRON_SECRET`).
-4. Razorpay Dashboard (Test mode) › Webhooks › Add: URL `https://<your-domain>/api/payments/webhook`,
-   secret = `RAZORPAY_WEBHOOK_SECRET`, events `payment.captured`, `payment.failed`, `refund.processed`.
-
-The `/api` functions run on Vercel only; locally use `vercel dev` (plain `npm run dev` can't take payments).
-Run `npm run test:payments-preorder` for the payment test suite.
+## 🔒 Security & Existing Features
+- **Preserved features:** Customer discovery, menu, events, reviews, table reservation, pre-order cart, Razorpay/UPI checkout, Kitchen KDS (`/kitchen`), WiFi access (`/api/wifi`), and all 6 original `/admin` tabs.
+- **No secrets in frontend or Git:** `SUPABASE_SERVICE_ROLE_KEY`, payment secrets, and notification keys are strictly server-only.
+- **Temporary dev auth notice:** The legacy browser auth (`src/lib/auth.ts`) is retained temporarily for development compatibility and is **not production-secure**. See:
+  - [`docs/POWER_BI_AND_EXCEL_GUIDE.md`](docs/POWER_BI_AND_EXCEL_GUIDE.md) — Star schema, copy-paste DAX measures, and Excel Pivot guide.
+  - [`docs/SECURITY_NOTES.md`](docs/SECURITY_NOTES.md) — Hardening summary & PGlite vs. Supabase limitations.
+  - [`docs/SECURITY_CLEANUP_PLAN.md`](docs/SECURITY_CLEANUP_PLAN.md) — Credential rotation & Supabase Auth migration plan.
+  - [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) — Pre-existing deferred test failures & historical migration notes.

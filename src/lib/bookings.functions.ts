@@ -12,6 +12,7 @@ import {
 } from "@/lib/receipt.service";
 import { createAdminNotification } from "@/lib/admin-notifications";
 import { logActivity } from "@/lib/audit-logs";
+import { trackBookingFormEvent } from "@/lib/form-events";
 import { getCafeSettings } from "@/lib/settings.functions";
 import {
   ORDER_TYPE_VALUES,
@@ -130,6 +131,8 @@ const bookingSchema = z.object({
   scheduledAt: z.string().nullable().optional(),
   paymentExpiresAt: z.string().nullable().optional(),
   forfeitReason: z.string().nullable().optional(),
+  cafeTableId: z.string().uuid().nullable().optional(),
+  slotDurationMinutes: z.number().int().min(30).max(480).optional(),
 });
 
 import { getOutOfStockItemIds } from "@/lib/stock";
@@ -570,15 +573,19 @@ export async function createBooking({ data }: { data: BookingInput }) {
       delivery_fee: validated.deliveryFee,
       packaging_charge: validated.packagingCharge,
       kitchen_status: "new",
+      ...(validated.cafeTableId ? { cafe_table_id: validated.cafeTableId } : {}),
+      ...(validated.slotDurationMinutes ? { slot_duration_minutes: validated.slotDurationMinutes } : {}),
     }).select("status, payment_required, total_amount_paise, deposit_due_paise, payment_expires_at, scheduled_at").single();
 
     if (error) {
       console.error("createBooking error:", error);
-      // 23514 = check_violation raised by the enforce_order_type_rules trigger; its message is customer-facing
+      // 23514 = check_violation raised by enforce_order_type_rules or bi_prevent_double_booking
       const [dbCode, detail] = error.message.split(":");
       throw new Error(
         error.code === "23514"
           ? error.message
+          : error.code === "23505" && error.message.includes("uniq_bookings_active_table_slot")
+          ? "This table is already reserved for that date and time. Please choose another table or time slot."
           : dbCode === "ITEM_UNAVAILABLE"
           ? `"${detail}" just went out of stock. Please remove it from your order.`
           : dbCode === "UNKNOWN_MENU_ITEM"
@@ -674,6 +681,21 @@ export async function createBooking({ data }: { data: BookingInput }) {
     details: `Reservation #${validated.code} booked for ${validated.date} at ${validated.time} (${validated.party} guests, Table: ${validated.tableType}, ${validated.paymentMethod})`,
     status: "success",
   }).catch((err) => console.warn("Activity logging error:", err));
+
+  // Track booking conversion funnel completion (non-blocking)
+  trackBookingFormEvent({
+    eventName: "booking_submitted",
+    orderType: validated.orderType,
+    bookingCode: validated.code,
+    userId: validated.userId ?? null,
+    stepNumber: 4,
+    metadata: {
+      has_preorder: validated.hasPreorder,
+      item_count: validated.items.length,
+      party_size: validated.party,
+      payment_method: validated.paymentMethod,
+    },
+  }).catch(() => {});
 
   return { code: validated.code };
 }

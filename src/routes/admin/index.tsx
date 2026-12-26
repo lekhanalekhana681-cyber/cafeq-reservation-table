@@ -54,6 +54,7 @@ import {
   ShoppingBag,
   Bike,
   MapPin,
+  BarChart3,
 } from "lucide-react";
 import {
   normalizeOrderType,
@@ -63,6 +64,7 @@ import {
 import { formatItemProgress, ITEM_STATUS_LABELS } from "@/lib/order-items";
 import { PaymentsPanel } from "@/components/admin/PaymentsPanel";
 import { WifiSettingsPanel } from "@/components/admin/WifiSettingsPanel";
+import { BiDashboard } from "@/components/admin/bi/BiDashboard";
 import { formatPaise, PAYMENT_STATE_LABELS, paymentStatusLabel } from "@/lib/prepayment";
 import { toast } from "sonner";
 import { getDeliveryLogs, type DeliveryLogRecord } from "@/lib/notifications";
@@ -149,20 +151,20 @@ function AdminDashboardPage() {
   const [resetStaffPasswordInput, setResetStaffPasswordInput] = useState("");
 
   const searchParams = Route.useSearch();
-  // Top-level Admin View Tab ("reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi")
-  const [activeAdminTab, setActiveAdminTab] = useState<"reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi">(
-    (["reservations", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab as string)
+  // Top-level Admin View Tab ("bi" | "reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi")
+  const [activeAdminTab, setActiveAdminTab] = useState<"bi" | "reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi">(
+    (["bi", "reservations", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab as string)
       ? (searchParams.tab as any)
       : "reservations")
   );
 
   useEffect(() => {
-    if (searchParams.tab && ["reservations", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab)) {
+    if (searchParams.tab && ["bi", "reservations", "menu", "notifications", "logs", "payments", "wifi"].includes(searchParams.tab)) {
       setActiveAdminTab(searchParams.tab as any);
     }
   }, [searchParams.tab]);
 
-  const handleSelectAdminTab = (tab: "reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi") => {
+  const handleSelectAdminTab = (tab: "bi" | "reservations" | "menu" | "notifications" | "logs" | "payments" | "wifi") => {
     setActiveAdminTab(tab);
     navigate({ search: { tab } });
   };
@@ -943,6 +945,18 @@ function AdminDashboardPage() {
             >
               <Wifi className="size-4" />
               <span>WiFi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectAdminTab("bi")}
+              className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                activeAdminTab === "bi"
+                  ? "bg-amber-600 text-neutral-950 shadow-md font-bold"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <BarChart3 className="size-4" />
+              <span>Analytics BI</span>
             </button>
           </div>
 
@@ -1923,6 +1937,11 @@ function AdminDashboardPage() {
         {activeAdminTab === "payments" && <PaymentsPanel defaultIdentifier={admin?.email} />}
 
         {activeAdminTab === "wifi" && <WifiSettingsPanel defaultIdentifier={admin?.email} />}
+        {activeAdminTab === "bi" && (
+          <div className="rounded-2xl border border-border bg-background p-3 sm:p-5 text-foreground shadow-xl">
+            <BiDashboard userRole={admin?.role} />
+          </div>
+        )}
 
         {activeAdminTab === "logs" && (
           <div className="space-y-6">

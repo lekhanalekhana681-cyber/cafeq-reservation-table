@@ -1,0 +1,85 @@
+﻿menu_item_id,item_name,category,price_inr,estimated_cost_inr,estimated_cogs_pct,unit_margin_inr,cost_basis,is_veg,is_alcoholic,prep_time_minutes
+96ef3c8e-03e8-4f39-a538-10b72f1e2958,Espresso,Hot Beverages,99,24.16,24.4,74.84,synthetic_estimate,true,false,3
+60045838-86a8-4b94-aac7-ec34a2dc9367,Cappuccino,Hot Beverages,149,42.76,28.7,106.24,synthetic_estimate,true,false,4
+09a8affd-f4d4-43dd-ae97-b1f86ab1863d,Cafe Latte,Hot Beverages,159,38.48,24.2,120.52,synthetic_estimate,true,false,4
+9e2970a8-bdee-45b0-aad5-9cba26d10301,Filter Coffee,Hot Beverages,79,21.17,26.8,57.83,synthetic_estimate,true,false,3
+4d401c26-3ed3-41d7-a933-8417aaa10d00,Hot Chocolate,Hot Beverages,169,44.62,26.4,124.38,synthetic_estimate,true,false,5
+9d6615fc-92d7-426f-ab6e-d51bbfd57626,Masala Chai,Hot Beverages,59,16.46,27.9,42.54,synthetic_estimate,true,false,4
+be4b74fb-fad3-4888-afe5-9b1badb15dd7,Green Tea,Hot Beverages,79,22.04,27.9,56.96,synthetic_estimate,true,false,3
+b27ba54d-b1db-4e6a-ab8d-2e66dc6046d0,Caramel Macchiato,Hot Beverages,189,46.49,24.6,142.51,synthetic_estimate,true,false,5
+0ae1001b-0c92-4575-a4eb-d1ccf7fa9c7e,Cold Coffee,Cold Beverages,159,44.36,27.9,114.64,synthetic_estimate,true,false,4
+2dcfc931-ab2d-4e2e-ae31-fe48966f1e8c,Iced Latte,Cold Beverages,169,43.6,25.8,125.4,synthetic_estimate,true,false,3
+20cb6525-4bed-43c9-a86e-87bc6d08bcb2,Iced Tea (Lemon/Peach),Cold Beverages,129,35.86,27.8,93.14,synthetic_estimate,true,false,3
+322e61a9-672e-4346-ae60-422c7b24c85f,Oreo Milkshake,Cold Beverages,179,51.01,28.5,127.99,synthetic_estimate,true,false,5
+786e11b7-13ea-4eba-aef5-b4dbb7a17f2c,Chocolate Milkshake,Cold Beverages,169,52.05,30.8,116.95,synthetic_estimate,true,false,5
+63f648f5-78a9-4fc7-a35b-735f4b628e2c,Mango Smoothie,Cold Beverages,159,44.2,27.8,114.8,synthetic_estimate,true,false,4
+a7dcbf55-32a0-43cb-a7f6-a83ff01c8670,Fresh Lime Soda,Cold Beverages,89,22.96,25.8,66.04,synthetic_estimate,true,false,2
+15168601-6bbe-42b6-a639-f2ac0e573d5e,Cold Brew,Cold Beverages,179,45.29,25.3,133.71,synthetic_estimate,true,false,2
+83fe5db4-9bc2-4f33-aca6-f25c07c28dc8,Virgin Mojito,Mocktails,149,32.78,22,116.22,synthetic_estimate,true,false,4
+274a4faf-3762-4cfa-a3ed-6b726f648a85,Blue Lagoon,Mocktails,159,38.48,24.2,120.52,synthetic_estimate,true,false,4
+71957906-ae65-4806-a683-29ec16bfe636,Watermelon Cooler,Mocktails,149,38.29,25.7,110.71,synthetic_estimate,true,false,4
+6f405a55-4f73-462d-af67-1d5787cb6e3c,Fruit Punch,Mocktails,159,43.73,27.5,115.27,synthetic_estimate,true,false,4
+03fd4c91-ec2e-4e06-a15c-249f479f3da8,Cucumber Mint Cooler,Mocktails,139,31.55,22.7,107.45,synthetic_estimate,true,false,4
+cce1c416-00fb-4917-a3fb-1e202751b92d,Pina Colada (Virgin),Mocktails,179,49.05,27.4,129.95,synthetic_estimate,true,false,5
+b0a08da4-7543-4d8a-a9eb-798892568564,Strawberry Fizz,Mocktails,159,42.14,26.5,116.86,synthetic_estimate,true,false,4
+cc543133-0711-4f3f-aeb1-12970e5d0c18,Green Apple Spritzer,Mocktails,149,37.7,25.3,111.3,synthetic_estimate,true,false,4
+026ed755-8432-4408-aed3-c3f40771f504,Classic Mojito,Cocktails (18+),349,83.76,24,265.24,synthetic_estimate,true,true,5
+91b6f75b-cdf1-4e21-ab95-14e41662ce09,Margarita,Cocktails (18+),379,83.76,22.1,295.24,synthetic_estimate,true,true,5
+6821f72b-6a12-444a-a435-7b7a80f3b466,Long Island Iced Tea,Cocktails (18+),449,102.37,22.8,346.63,synthetic_estimate,true,true,5
+0c1e5ed0-6c64-48ef-aa63-b9c54754ee78,Cosmopolitan,Cocktails (18+),399,99.35,24.9,299.65,synthetic_estimate,true,true,5
+215b60c5-9532-4abb-aa4b-0731bf459104,Pina Colada,Cocktails (18+),379,95.89,25.3,283.11,synthetic_estimate,true,true,5
+99a0efca-c476-463d-ac54-a404d0251864,Whiskey Sour,Cocktails (18+),399,95.36,23.9,303.64,synthetic_estimate,true,true,5
+79c603df-85ce-4cf5-a05c-79f19b200c65,Sangria (Glass),Cocktails (18+),349,77.48,22.2,271.52,synthetic_estimate,true,true,4
+a8c44178-9304-4c5f-aa93-e56d568496b0,Old Fashioned,Cocktails (18+),429,111.11,25.9,317.89,synthetic_estimate,true,true,5
+8ac59d3b-2403-45b2-a2b4-9926967e07c6,Tequila Sunrise,Cocktails (18+),369,81.55,22.1,287.45,synthetic_estimate,true,true,4
+0aee5416-aa4b-4301-a5c6-4000533d9a06,Veg Steamed Momos,Momos (6 pcs),119,42.01,35.3,76.99,synthetic_estimate,true,false,10
+305b0e08-6479-4df3-ac19-a344760a08a8,Chicken Steamed Momos,Momos (6 pcs),149,58.41,39.2,90.59,synthetic_estimate,false,false,10
+b949d9bd-68f0-4b78-a397-a8c526710a1e,Paneer Momos,Momos (6 pcs),139,53.52,38.5,85.48,synthetic_estimate,true,false,10
+6f083fb0-a3d5-4eaa-ad09-a7b3fce77cc8,Veg Fried Momos,Momos (6 pcs),139,48.37,34.8,90.63,synthetic_estimate,true,false,12
+d99f24b0-7d78-455b-af5e-98896744e4c1,Chicken Fried Momos,Momos (6 pcs),169,63.38,37.5,105.62,synthetic_estimate,false,false,12
+cc17a7f5-59d7-420f-a616-ddec4ff6e106,Cheese Corn Momos,Momos (6 pcs),149,50.81,34.1,98.19,synthetic_estimate,true,false,10
+681782f2-ec8b-43dd-a853-73e06ab39abe,Schezwan Chicken Momos,Momos (6 pcs),179,61.58,34.4,117.42,synthetic_estimate,false,false,12
+6134a482-b16a-43f7-aace-c8b066ccb358,Chocolate Momos (dessert),Momos (6 pcs),129,47.86,37.1,81.14,synthetic_estimate,true,false,8
+942e57dc-ff8d-4783-a950-55a09e05b2f7,French Fries,Starters & Snacks,99,33.86,34.2,65.14,synthetic_estimate,true,false,8
+d248197e-9596-4d24-aa32-40bbae44dd72,Peri Peri Fries,Starters & Snacks,129,47.99,37.2,81.01,synthetic_estimate,true,false,8
+049a609b-8507-4353-a202-698e99428d15,Cheese Nachos,Starters & Snacks,159,57.72,36.3,101.28,synthetic_estimate,true,false,8
+91ce95f8-86c7-405f-a672-64e9a646e015,Veg Spring Rolls,Starters & Snacks,129,47.47,36.8,81.53,synthetic_estimate,true,false,10
+271e2d67-9b17-43ca-a95c-e5dcff093a01,Paneer Tikka,Starters & Snacks,219,80.15,36.6,138.85,synthetic_estimate,true,false,14
+cff9949b-9418-4636-a7dc-050e9aed222d,Crispy Corn,Starters & Snacks,149,56.32,37.8,92.68,synthetic_estimate,true,false,8
+29941b74-975f-4fc9-a00f-481ea4777702,Veg Burger,Burgers & Sandwiches,129,47.21,36.6,81.79,synthetic_estimate,true,false,10
+29d0eb37-ac53-46c5-af48-c1e092d5256d,Chicken Burger,Burgers & Sandwiches,169,65.74,38.9,103.26,synthetic_estimate,false,false,12
+4a7c1ec7-64df-4599-a15f-b4683980ce1c,Paneer Burger,Burgers & Sandwiches,159,61.69,38.8,97.31,synthetic_estimate,true,false,10
+7c12a1c1-e6d4-4815-a9cc-b4a943551134,Grilled Veg Sandwich,Burgers & Sandwiches,119,46.53,39.1,72.47,synthetic_estimate,true,false,8
+405182d8-3bdd-48b1-ad11-cc32a4141b0f,Club Sandwich,Burgers & Sandwiches,179,71.06,39.7,107.94,synthetic_estimate,true,false,10
+34256757-ae89-455d-a82b-afee28dc463b,Chicken Tikka Sandwich,Burgers & Sandwiches,169,63.21,37.4,105.79,synthetic_estimate,false,false,10
+3f9489a0-a286-434d-ae82-5031d96c6fe2,Margherita Pizza,Pizza & Pasta,249,87.65,35.2,161.35,synthetic_estimate,true,false,15
+7033cff3-cfdf-40d0-aefb-958aca216cea,Farmhouse Pizza,Pizza & Pasta,299,106.74,35.7,192.26,synthetic_estimate,true,false,15
+9f10b1f3-fec9-4d3d-a5cc-01e436deebee,Pepperoni Pizza,Pizza & Pasta,349,121.8,34.9,227.2,synthetic_estimate,false,false,15
+f2b76f74-8606-41c0-a68d-73e45d159b5a,Red Sauce Pasta,Pizza & Pasta,209,72.31,34.6,136.69,synthetic_estimate,true,false,12
+efbb08a4-ff57-4743-a652-1f2e7fa1b9c0,Chicken Alfredo Pasta,Pizza & Pasta,269,100.34,37.3,168.66,synthetic_estimate,false,false,14
+54fe5d9e-7464-4332-add0-f88cfecebdad,Mac and Cheese,Pizza & Pasta,229,76.26,33.3,152.74,synthetic_estimate,true,false,12
+f487292d-5180-42cd-a58c-b21ac54effe0,Brownie with Ice Cream,Desserts,169,57.12,33.8,111.88,synthetic_estimate,true,false,6
+3aaeb160-c5c1-4b3b-a708-2127785fa36c,Chocolate Lava Cake,Desserts,159,57.08,35.9,101.92,synthetic_estimate,true,false,6
+87d9b115-47d8-4d24-aaa7-37a04fa25ffe,Cheesecake Slice,Desserts,189,61.43,32.5,127.57,synthetic_estimate,true,false,3
+a8cb4e30-e138-420a-a79b-e57b71ba2fe9,Tiramisu,Desserts,199,66.47,33.4,132.53,synthetic_estimate,true,false,3
+1a1dd7c4-f866-4607-aa8e-a0de11e94a6c,Waffle with Nutella,Desserts,179,61.04,34.1,117.96,synthetic_estimate,true,false,8
+002f176a-6761-481d-af36-7ecf957b5b3a,Vanilla/Chocolate Scoop,Desserts,79,27.18,34.4,51.82,synthetic_estimate,true,false,2
+b6f78462-33fb-457c-afaa-a8b8a7ea8f46,Banoffee Pie,Desserts,189,66.34,35.1,122.66,synthetic_estimate,true,false,3
+98925f10-1cf7-4d19-aec6-24f277ea5a88,Velvet Cappuccino,Coffee & Drinks,149,36.51,24.5,112.49,synthetic_estimate,true,false,4
+713d7007-6e7c-49df-aff2-97fc8602713f,Artisan Vanilla Bean Latte,Coffee & Drinks,169,42.93,25.4,126.07,synthetic_estimate,true,false,5
+5ac61904-b7b7-470c-adcc-2ed5fa10526f,Ember Flat White,Coffee & Drinks,159,40.39,25.4,118.61,synthetic_estimate,true,false,4
+e129d5e3-9f7f-4103-ac4c-8f0e27252f44,Cardamom Honey Latte,Coffee & Drinks,179,44.57,24.9,134.43,synthetic_estimate,true,false,5
+f826711f-f5ae-4c0c-aef2-2be138f528f1,24h Slow Cold Brew,Coffee & Drinks,179,50.12,28,128.88,synthetic_estimate,true,false,2
+049d73b7-b4ec-42cf-a3c2-eaa3793f2155,Ceremonial Matcha Tonic,Coffee & Drinks,199,58.51,29.4,140.49,synthetic_estimate,true,false,4
+b02cb95e-8051-4853-a973-b4acc8457485,Dark Belgian Iced Chocolate,Coffee & Drinks,189,49.9,26.4,139.1,synthetic_estimate,true,false,3
+43aed87f-1ada-4759-a7cf-95628e29ceb3,Warm Fudgy Brownie & Gelato,Bakery & Desserts,169,61.85,36.6,107.15,synthetic_estimate,true,false,6
+ed7962fd-a979-4b1d-a815-e45258fc20c6,Golden Butter Croissant,Bakery & Desserts,129,43.34,33.6,85.66,synthetic_estimate,true,false,2
+3d6b5289-5d5f-47ff-a223-c422fc70576d,Cardamom Orange Knot,Bakery & Desserts,139,43.23,31.1,95.77,synthetic_estimate,true,false,2
+877b8a43-2af9-4b86-acb3-b098a6e14b69,Artisanal Margherita Sourdough Pizza,Artisanal Mains,289,123.69,42.8,165.31,synthetic_estimate,true,false,16
+96e9edd0-0a7d-4707-aef9-f116e5795f0a,Gourmet Brioche Cafe Burger,Artisanal Mains,269,102.76,38.2,166.24,synthetic_estimate,true,false,14
+1290cef3-9ebb-4ebc-aa9e-4615c3b8cf3c,Toasted Sourdough Club Sandwich,Artisanal Mains,239,100.14,41.9,138.86,synthetic_estimate,true,false,10
+7c27ced6-fd69-46b6-a22d-ebaf9fc76757,Avocado & Dukkah Sourdough Toast,Artisanal Mains,229,90.68,39.6,138.32,synthetic_estimate,true,false,8
+62025653-8a08-4759-af24-4fd18adc00d2,Small-Batch Skillet Shakshuka,Artisanal Mains,269,112.17,41.7,156.83,synthetic_estimate,false,false,15
+fc82865a-8c9f-49c3-aaf0-ff15ee911c07,Crispy Herb & Truffle Fries,Bites & Sides,139,47.54,34.2,91.46,synthetic_estimate,true,false,8
+8c64b995-418b-4470-ab0b-d216d2c186cf,Vibrant Seasonal Fruit Bowl,Fresh & Bowls,169,63.04,37.3,105.96,synthetic_estimate,true,false,5
+7a27e357-a484-4651-ab18-436ac8e017d7,Roasted Maple Granola Bowl,Fresh & Bowls,179,69.99,39.1,109.01,synthetic_estimate,true,false,4
