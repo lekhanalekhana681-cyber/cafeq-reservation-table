@@ -3,6 +3,7 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { WifiCard } from "@/components/WifiCard";
 import { WhatsAppBookingButton } from "@/components/WhatsAppBookingButton";
+import { CafeFloorPlanModal } from "@/components/CafeFloorPlanModal";
 import { UpiQrBackup } from "@/components/UpiQrBackup";
 import { FindUsCard } from "@/components/FindUsCard";
 import { computeOrderTaxes, PARCEL_CHARGE, TAX_RATES } from "@/config/charges";
@@ -243,6 +244,7 @@ function ReservePage() {
     initialTable ? "DINE_IN" : normalizeOrderType(search.orderType)
   );
   const [tableNumber, setTableNumber] = useState(initialTable);
+  const [showFloorPlan, setShowFloorPlan] = useState(false);
   const [tableFromQr, setTableFromQr] = useState(Boolean(initialTable));
   const [pickupTime, setPickupTime] = useState<string>("ASAP (~15-20 mins)");
   const [deliveryStreet, setDeliveryStreet] = useState<string>("");
@@ -1538,9 +1540,18 @@ function ReservePage() {
             {orderType === "DINE_IN" && (
               <div className="mt-5 p-4 sm:p-5 rounded-2xl bg-background/70 border border-border/80 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <Label htmlFor="tableNumber" className="text-xs font-semibold flex items-center gap-1.5">
-                    <Utensils className="size-3.5 text-accent" /> Table Number (Required for Dine-in)
-                  </Label>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <Label htmlFor="tableNumber" className="text-xs font-semibold flex items-center gap-1.5">
+                      <Utensils className="size-3.5 text-accent" /> Table Number (Required for Dine-in)
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => setShowFloorPlan(true)}
+                      className="text-xs font-semibold text-accent hover:underline underline-offset-2 inline-flex items-center gap-1"
+                    >
+                      View Café Map
+                    </button>
+                  </div>
                   {tableFromQr && (
                     <Badge variant="secondary" className="text-[10px] bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center gap-1">
                       <QrCode className="size-3" /> Auto-filled from Table QR
@@ -1560,9 +1571,27 @@ function ReservePage() {
                       });
                     }
                   }}
-                  placeholder="e.g. Table 4, T-08, or Window Booth 2"
+                  placeholder="e.g. T4 or G2 (tap View Café Map)"
                   className={fieldErrors.tableNumber ? "border-destructive focus-visible:ring-destructive" : ""}
                 />
+                {showFloorPlan && (
+                  <CafeFloorPlanModal
+                    date={date}
+                    time={time}
+                    selectedTable={tableNumber}
+                    onSelectTable={(id) => {
+                      setTableNumber(id);
+                      if (fieldErrors.tableNumber) {
+                        setFieldErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy.tableNumber;
+                          return copy;
+                        });
+                      }
+                    }}
+                    onClose={() => setShowFloorPlan(false)}
+                  />
+                )}
                 {fieldErrors.tableNumber && (
                   <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertCircle className="size-3.5" /> {fieldErrors.tableNumber}

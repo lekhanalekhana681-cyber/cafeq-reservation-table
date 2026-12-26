@@ -13,6 +13,7 @@ import {
 import { createAdminNotification } from "@/lib/admin-notifications";
 import { logActivity } from "@/lib/audit-logs";
 import { getCafeSettings } from "@/lib/settings.functions";
+import { getOccupiedTableCodes, normalizeTableCode } from "@/config/floor-plan";
 import {
   ORDER_TYPE_VALUES,
   getOrderCharges,
@@ -466,8 +467,41 @@ export async function createBooking({ data }: { data: BookingInput }) {
   }
 
   // Drop fields that don't belong to this order type
-  validated.tableNumber = orderType === "DINE_IN" ? validated.tableNumber!.trim() : null;
+  validated.tableNumber = orderType === "DINE_IN" ? normalizeTableCode(validated.tableNumber) : null;
   validated.pickupTime = orderType === "TAKEAWAY" ? validated.pickupTime?.trim() || null : null;
+
+  // Prevent double booking the same indoor (T1–T10) or garden (G1–G5) table for the same date & time
+  if (orderType === "DINE_IN" && validated.tableNumber) {
+    const requestedCode = normalizeTableCode(validated.tableNumber);
+    if (supabase) {
+      const { data: sameSlot } = await supabase
+        .from("bookings")
+        .select("table_number, date, time, status, order_type")
+        .eq("date", validated.date)
+        .eq("time", validated.time);
+      if (sameSlot) {
+        const occupied = getOccupiedTableCodes(
+          sameSlot.map((r: any) => ({
+            orderType: r.order_type,
+            tableNumber: r.table_number,
+            date: r.date,
+            time: r.time,
+            status: r.status,
+          })),
+          validated.date,
+          validated.time
+        );
+        if (occupied.has(requestedCode)) {
+          throw new Error(`Table ${requestedCode} is already booked for ${validated.date} at ${validated.time}. Please choose another table.`);
+        }
+      }
+    } else {
+      const occupied = getOccupiedTableCodes(safeGetBookings(), validated.date, validated.time);
+      if (occupied.has(requestedCode)) {
+        throw new Error(`Table ${requestedCode} is already booked for ${validated.date} at ${validated.time}. Please choose another table.`);
+      }
+    }
+  }
   validated.deliveryAddress = orderType === "DELIVERY" ? validated.deliveryAddress!.trim() : null;
   validated.deliveryInstructions =
     orderType === "DELIVERY" ? validated.deliveryInstructions?.trim() || null : null;
