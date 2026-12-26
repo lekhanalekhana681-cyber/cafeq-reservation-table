@@ -35,6 +35,7 @@ import {
   DollarSign,
   SlidersHorizontal,
   Image as ImageIcon,
+  QrCode,
   Sparkles,
   Bell,
   Download,
@@ -768,6 +769,18 @@ function AdminDashboardPage() {
             >
               <Link to="/kitchen">
                 <ChefHat className="size-3.5 mr-1.5" /> Kitchen KDS
+              </Link>
+            </Button>
+
+            {/* Staff-only Table QR Codes */}
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="text-xs bg-emerald-950/30 border-emerald-600/40 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-900/40"
+            >
+              <Link to="/admin/qr-codes">
+                <QrCode className="size-3.5 mr-1.5" /> Table QR Codes
               </Link>
             </Button>
 

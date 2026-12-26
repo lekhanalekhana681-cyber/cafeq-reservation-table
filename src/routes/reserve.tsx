@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { WifiCard } from "@/components/WifiCard";
 import { WhatsAppBookingButton } from "@/components/WhatsAppBookingButton";
 import { CafeFloorPlanModal } from "@/components/CafeFloorPlanModal";
+import { getFloorTable, isValidTableCode, normalizeTableCode } from "@/config/floor-plan";
 import { UpiQrBackup } from "@/components/UpiQrBackup";
 import { FindUsCard } from "@/components/FindUsCard";
 import { computeOrderTaxes, PARCEL_CHARGE, TAX_RATES } from "@/config/charges";
@@ -239,13 +240,15 @@ function ReservePage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   // A table from the QR code implies Dine-in, regardless of any orderType param
-  const initialTable = search.table || "";
+  const rawQrTable = search.table || "";
+  const validQrTable = rawQrTable ? getFloorTable(rawQrTable) : null;
+  const initialTable = validQrTable ? validQrTable.id : "";
   const [orderType, setOrderType] = useState<OrderType>(() =>
-    initialTable ? "DINE_IN" : normalizeOrderType(search.orderType)
+    rawQrTable ? "DINE_IN" : normalizeOrderType(search.orderType)
   );
   const [tableNumber, setTableNumber] = useState(initialTable);
   const [showFloorPlan, setShowFloorPlan] = useState(false);
-  const [tableFromQr, setTableFromQr] = useState(Boolean(initialTable));
+  const [tableFromQr, setTableFromQr] = useState(Boolean(validQrTable));
   const [pickupTime, setPickupTime] = useState<string>("ASAP (~15-20 mins)");
   const [deliveryStreet, setDeliveryStreet] = useState<string>("");
   const [deliveryLandmark, setDeliveryLandmark] = useState<string>("");
@@ -710,6 +713,13 @@ function ReservePage() {
 
     if (prepayActive && !agreedToPolicy) {
       toast.error("Please agree to the cancellation & refund policy to continue.");
+      return;
+    }
+
+    if (orderType === "DINE_IN" && tableNumber.trim() && !isValidTableCode(tableNumber)) {
+      const msg = `Invalid table number "${tableNumber.trim()}". Please choose an Indoor table (T1–T10) or Garden table (G1–G5).`;
+      setFieldErrors({ tableNumber: msg });
+      toast.error(msg);
       return;
     }
 
@@ -1337,11 +1347,11 @@ function ReservePage() {
         )}
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          {items.length > 0 && (
+          {code && (
             <Button variant="outline" asChild className="border-accent/50 text-accent hover:bg-accent/10 font-semibold">
-              <Link to="/history" search={{ phone }}>
+              <Link to="/track" search={{ code }}>
                 <ChefHat className="size-4 mr-1.5" />
-                Track Your Food
+                Track Your Status
               </Link>
             </Button>
           )}
@@ -1558,6 +1568,12 @@ function ReservePage() {
                     </Badge>
                   )}
                 </div>
+                {rawQrTable && !validQrTable && (
+                  <p role="alert" className="text-xs text-destructive flex items-center gap-1">
+                    <AlertCircle className="size-3.5 shrink-0" />
+                    Invalid QR table code &ldquo;{rawQrTable}&rdquo;. Please pick a valid table (T1–T10 or G1–G5).
+                  </p>
+                )}
                 <Input
                   id="tableNumber"
                   value={tableNumber}
@@ -1569,6 +1585,11 @@ function ReservePage() {
                         delete copy.tableNumber;
                         return copy;
                       });
+                    }
+                  }}
+                  onBlur={() => {
+                    if (tableNumber.trim() && isValidTableCode(tableNumber)) {
+                      setTableNumber(normalizeTableCode(tableNumber));
                     }
                   }}
                   placeholder="e.g. T4 or G2 (tap View Café Map)"

@@ -18,8 +18,8 @@ export default defineConfig({
   // Browsers have no `process`: code reading process.env?.[...] must get undefined, not crash the page.
   // An empty object, so no server environment value can reach the bundle.
   define: { "process.env": {} },
-  // VITE_* plus public UPI, post-order WiFi, and WhatsApp values reach the browser
-  envPrefix: ["VITE_", "CAFE_UPI_ID", "CAFE_UPI_NAME", "CAFE_PAYEE_NAME", "WIFI_SSID", "WIFI_PASSWORD", "CAFE_WHATSAPP_NUMBER"],
+  // VITE_* plus public UPI, post-order WiFi, WhatsApp, and QR base URL values reach the browser
+  envPrefix: ["VITE_", "CAFE_UPI_ID", "CAFE_UPI_NAME", "CAFE_PAYEE_NAME", "WIFI_SSID", "WIFI_PASSWORD", "CAFE_WHATSAPP_NUMBER", "APP_BASE_URL"],
   server: {
     port: 3000,
     host: true,

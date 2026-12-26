@@ -26,6 +26,7 @@ import { Route as KitchenIndexRouteImport } from "./routes/kitchen/index"
 import { Route as AdminIndexRouteImport } from "./routes/admin/index"
 import { Route as KitchenLoginRouteImport } from "./routes/kitchen/login"
 import { Route as AdminRegisterRouteImport } from "./routes/admin/register"
+import { Route as AdminQrCodesRouteImport } from "./routes/admin/qr-codes"
 import { Route as AdminLoginRouteImport } from "./routes/admin/login"
 
 const VisitRoute = VisitRouteImport.update({
@@ -113,6 +114,11 @@ const AdminRegisterRoute = AdminRegisterRouteImport.update({
   path: "/admin/register",
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminQrCodesRoute = AdminQrCodesRouteImport.update({
+  id: "/admin/qr-codes",
+  path: "/admin/qr-codes",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: "/admin/login",
   path: "/admin/login",
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   "/users": typeof UsersRoute
   "/visit": typeof VisitRoute
   "/admin/login": typeof AdminLoginRoute
+  "/admin/qr-codes": typeof AdminQrCodesRoute
   "/admin/register": typeof AdminRegisterRoute
   "/kitchen/login": typeof KitchenLoginRoute
   "/admin/": typeof AdminIndexRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   "/users": typeof UsersRoute
   "/visit": typeof VisitRoute
   "/admin/login": typeof AdminLoginRoute
+  "/admin/qr-codes": typeof AdminQrCodesRoute
   "/admin/register": typeof AdminRegisterRoute
   "/kitchen/login": typeof KitchenLoginRoute
   "/admin": typeof AdminIndexRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   "/users": typeof UsersRoute
   "/visit": typeof VisitRoute
   "/admin/login": typeof AdminLoginRoute
+  "/admin/qr-codes": typeof AdminQrCodesRoute
   "/admin/register": typeof AdminRegisterRoute
   "/kitchen/login": typeof KitchenLoginRoute
   "/admin/": typeof AdminIndexRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | "/users"
     | "/visit"
     | "/admin/login"
+    | "/admin/qr-codes"
     | "/admin/register"
     | "/kitchen/login"
     | "/admin/"
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | "/users"
     | "/visit"
     | "/admin/login"
+    | "/admin/qr-codes"
     | "/admin/register"
     | "/kitchen/login"
     | "/admin"
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | "/users"
     | "/visit"
     | "/admin/login"
+    | "/admin/qr-codes"
     | "/admin/register"
     | "/kitchen/login"
     | "/admin/"
@@ -258,6 +270,7 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRoute
   VisitRoute: typeof VisitRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminQrCodesRoute: typeof AdminQrCodesRoute
   AdminRegisterRoute: typeof AdminRegisterRoute
   KitchenLoginRoute: typeof KitchenLoginRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -385,6 +398,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AdminRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/admin/qr-codes": {
+      id: "/admin/qr-codes"
+      path: "/admin/qr-codes"
+      fullPath: "/admin/qr-codes"
+      preLoaderRoute: typeof AdminQrCodesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/admin/login": {
       id: "/admin/login"
       path: "/admin/login"
@@ -410,6 +430,7 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRoute,
   VisitRoute: VisitRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminQrCodesRoute: AdminQrCodesRoute,
   AdminRegisterRoute: AdminRegisterRoute,
   KitchenLoginRoute: KitchenLoginRoute,
   AdminIndexRoute: AdminIndexRoute,

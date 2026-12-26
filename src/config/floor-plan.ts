@@ -40,6 +40,55 @@ export const FLOOR_TABLES: FloorTable[] = [
 export const GARDEN_TABLES = FLOOR_TABLES.filter((t) => t.zone === "garden");
 export const INDOOR_TABLES = FLOOR_TABLES.filter((t) => t.zone === "indoor");
 
+const FLOOR_TABLE_MAP = new Map<string, FloorTable>(FLOOR_TABLES.map((t) => [t.id, t]));
+
+/** Look up a valid Indoor (T1–T10) or Garden (G1–G5) table by raw input. Returns null if invalid. */
+export function getFloorTable(raw?: string | null): FloorTable | null {
+  const code = normalizeTableCode(raw);
+  if (!code) return null;
+  return FLOOR_TABLE_MAP.get(code) ?? null;
+}
+
+export function isValidTableCode(raw?: string | null): boolean {
+  return getFloorTable(raw) !== null;
+}
+
+/**
+ * Resolve the website base URL for generated QR codes.
+ * Reads BASE_URL / VITE_BASE_URL / APP_BASE_URL from env (ignoring Vite's default "/"),
+ * falling back to window.location.origin in the browser.
+ */
+export function getQrBaseUrl(): string {
+  const isFullUrl = (v: unknown): v is string =>
+    typeof v === "string" && /^https?:\/\//i.test(v.trim());
+
+  const procEnv: Record<string, string | undefined> =
+    typeof process !== "undefined" && process?.env ? process.env : {};
+
+  const candidates = [
+    import.meta.env?.VITE_BASE_URL,
+    import.meta.env?.APP_BASE_URL,
+    import.meta.env?.BASE_URL,
+    procEnv.BASE_URL,
+    procEnv.VITE_BASE_URL,
+    procEnv.APP_BASE_URL,
+  ];
+  for (const c of candidates) {
+    if (isFullUrl(c)) return c.trim().replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin.replace(/\/+$/, "");
+  }
+  return "http://localhost:3000";
+}
+
+/** Build the QR ordering URL for a table, e.g. https://cafeq.app/menu?table=G2 */
+export function buildTableQrUrl(tableId: string, baseUrl: string = getQrBaseUrl()): string {
+  const cleanBase = (baseUrl || getQrBaseUrl()).trim().replace(/\/+$/, "");
+  const code = normalizeTableCode(tableId);
+  return `${cleanBase}/menu?table=${encodeURIComponent(code)}`;
+}
+
 const INACTIVE_BOOKING_STATUSES = new Set([
   "cancelled",
   "canceled",

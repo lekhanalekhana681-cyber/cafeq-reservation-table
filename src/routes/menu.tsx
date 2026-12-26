@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
-import { ShieldAlert, Wine, AlertCircle, Sparkles, X, Check } from "lucide-react";
+import { ShieldAlert, Wine, AlertCircle, Sparkles, X, Check, QrCode, Utensils } from "lucide-react";
 
 import menuSpread from "@/assets/menu-spread.jpg";
 import { categories as defaultCategories, type MenuItem } from "@/data/menu";
+import { getFloorTable } from "@/config/floor-plan";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageBackground } from "@/components/PageBackground";
@@ -18,11 +19,18 @@ import {
 import { getPublicClient } from "@/lib/bookings.functions";
 
 export const Route = createFileRoute("/menu")({
+  validateSearch: (search: Record<string, unknown>): { table?: string } => ({
+    table: typeof search["table"] === "string" && search["table"].trim() ? search["table"].trim() : undefined,
+  }),
   component: MenuPage,
 });
 
 function MenuPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
+  const rawTable = search.table || "";
+  const activeTable = rawTable ? getFloorTable(rawTable) : null;
+  const invalidTable = Boolean(rawTable && !activeTable);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [outOfStockIds, setOutOfStockIds] = useState<string[]>([]);
   const [hideCocktails, setHideCocktails] = useState<boolean>(false);
@@ -135,17 +143,25 @@ function MenuPage() {
       });
   }, [menuItems, hideCocktails]);
 
-  const handlePreorderClick = (item: MenuItem) => {
-    if (item.isAlcoholic) {
-      setAgeConfirmItem(item);
+  const goToOrder = () => {
+    if (activeTable) {
+      navigate({ to: "/reserve", search: { table: activeTable.id, orderType: "DINE_IN" } });
     } else {
       navigate({ to: "/reserve" });
     }
   };
 
+  const handlePreorderClick = (item: MenuItem) => {
+    if (item.isAlcoholic) {
+      setAgeConfirmItem(item);
+    } else {
+      goToOrder();
+    }
+  };
+
   const handleAgeConfirmProceed = () => {
     setAgeConfirmItem(null);
-    navigate({ to: "/reserve" });
+    goToOrder();
   };
 
   return (
@@ -168,6 +184,44 @@ function MenuPage() {
       </section>
 
       <div className="mx-auto max-w-6xl px-5 py-8 relative z-10 bg-background/85 backdrop-blur-md rounded-3xl mt-4 mb-16 border border-border/60 shadow-xl">
+        {/* Table QR Banner */}
+        {activeTable && (
+          <div className="mb-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="size-10 rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <QrCode className="size-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm sm:text-base text-foreground flex items-center gap-2 flex-wrap">
+                  <span>Ordering for Table {activeTable.label}</span>
+                  <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-700 dark:text-emerald-300 capitalize">
+                    {activeTable.zone} · {activeTable.seats} seats
+                  </Badge>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  No app or login needed — your table is already selected for checkout.
+                </p>
+              </div>
+            </div>
+            <Button size="sm" onClick={goToOrder} className="font-semibold shrink-0">
+              <Utensils className="size-3.5 mr-1.5" aria-hidden="true" />
+              Order for Table {activeTable.label} →
+            </Button>
+          </div>
+        )}
+
+        {invalidTable && (
+          <div role="alert" className="mb-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 flex items-start gap-3 text-destructive">
+            <AlertCircle className="size-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-xs sm:text-sm">
+              <p className="font-semibold">Invalid table number: &ldquo;{rawTable}&rdquo;</p>
+              <p className="mt-0.5 text-destructive/90">
+                Please scan a valid CafeQ table QR code (Indoor <strong>T1–T10</strong> or Garden <strong>G1–G5</strong>).
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Category Quick Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 border-b border-border/60 scrollbar-none">
           <button
@@ -371,7 +425,12 @@ function MenuPage() {
             Reserve your favorite table and pre-order your coffee and plates. Our kitchen and baristas will have them piping hot the minute you walk in.
           </p>
           <Button asChild size="lg" className="mt-6 font-semibold">
-            <Link to="/reserve">Reserve & Pre-order Now</Link>
+            <Link
+              to="/reserve"
+              search={activeTable ? { table: activeTable.id, orderType: "DINE_IN" } : undefined}
+            >
+              {activeTable ? `Order for Table ${activeTable.label}` : "Reserve & Pre-order Now"}
+            </Link>
           </Button>
         </div>
       </div>
