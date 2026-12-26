@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 const navLinks = [
   { to: "/", label: "Home" },
   { to: "/menu", label: "Menu" },
+  { to: "/mood-picker", label: "Mood Picker" },
+  { to: "/group-order", label: "Group Order" },
   { to: "/events", label: "Events" },
   { to: "/visit", label: "Visit" },
   { to: "/reserve", label: "Reserve" },

@@ -14,6 +14,7 @@ export type MenuItem = {
   tag?: string;
   image?: string;
   prepTimeMinutes: number;
+  moods?: string[];
 };
 
 export const menu: MenuItem[] = [

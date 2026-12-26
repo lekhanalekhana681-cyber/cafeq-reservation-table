@@ -107,6 +107,7 @@ export function getStoredMenu(): MenuItem[] {
             : (baseItem.isAvailable ?? true),
           tag: saved.tag !== undefined ? saved.tag : baseItem.tag,
           image: resolveMenuImage(saved.image, baseItem.image),
+          moods: Array.isArray(saved.moods) ? saved.moods : baseItem.moods,
         };
       }
 

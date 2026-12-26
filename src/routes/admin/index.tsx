@@ -100,6 +100,7 @@ import {
   type BookingStatus,
 } from "@/lib/bookings.functions";
 import { tableTypes, type MenuItem } from "@/data/menu";
+import { getItemMoods, MOOD_OPTIONS, type MoodId } from "@/config/moods";
 import {
   getStoredMenu,
   syncMenuFromSupabase,
@@ -670,6 +671,22 @@ function AdminDashboardPage() {
       `"${item.name}" is now marked ${nextAvailability ? "In Stock" : "86'd / Out of Stock"}`
     );
     refreshMenu();
+  };
+
+  const handleToggleItemMood = (item: MenuItem, moodId: MoodId) => {
+    const currentMoods = getItemMoods(item);
+    const hasMood = currentMoods.includes(moodId);
+    const nextMoods = hasMood
+      ? currentMoods.filter((m) => m !== moodId)
+      : [...currentMoods, moodId];
+    const ok = updateMenuItem(item.id, { moods: nextMoods });
+    if (ok) {
+      const label = MOOD_OPTIONS.find((m) => m.id === moodId)?.label || moodId;
+      toast.success(`${item.name}: ${hasMood ? "removed" : "added"} "${label}" mood tag`);
+      refreshMenu();
+    } else {
+      toast.error("Failed to update mood tag.");
+    }
   };
 
   const handleToggleCocktailsCategory = () => {
@@ -1590,6 +1607,7 @@ function AdminDashboardPage() {
                         <th className="px-5 py-3.5 font-semibold">Item & Details</th>
                         <th className="px-5 py-3.5 font-semibold">Category</th>
                         <th className="px-5 py-3.5 font-semibold">Dietary & Age</th>
+                        <th className="px-5 py-3.5 font-semibold">Mood Tags</th>
                         <th className="px-5 py-3.5 font-semibold">Stock Status</th>
                         <th className="px-5 py-3.5 font-semibold text-right">Price (₹ INR)</th>
                       </tr>
@@ -1674,6 +1692,30 @@ function AdminDashboardPage() {
                                     🍷 18+ Alcoholic
                                   </span>
                                 )}
+                              </div>
+                            </td>
+
+                            {/* Mood Tags */}
+                            <td className="px-5 py-3.5">
+                              <div className="flex flex-wrap gap-1 min-w-[140px]">
+                                {MOOD_OPTIONS.map((mood) => {
+                                  const active = getItemMoods(item).includes(mood.id);
+                                  return (
+                                    <button
+                                      key={mood.id}
+                                      type="button"
+                                      onClick={() => handleToggleItemMood(item, mood.id)}
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
+                                        active
+                                          ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                                          : "bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-600"
+                                      }`}
+                                      title={`Toggle ${mood.label} mood`}
+                                    >
+                                      {mood.emoji} {mood.label}
+                                    </button>
+                                  );
+                                })}
                               </div>
                             </td>
 

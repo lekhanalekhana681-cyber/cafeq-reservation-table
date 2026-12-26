@@ -16,8 +16,10 @@ import { Route as ReviewsRouteImport } from "./routes/reviews"
 import { Route as ReserveRouteImport } from "./routes/reserve"
 import { Route as RegisterRouteImport } from "./routes/register"
 import { Route as MenuRouteImport } from "./routes/menu"
+import { Route as MoodPickerRouteImport } from "./routes/mood-picker"
 import { Route as LoginRouteImport } from "./routes/login"
 import { Route as HistoryRouteImport } from "./routes/history"
+import { Route as GroupOrderRouteImport } from "./routes/group-order"
 import { Route as GalleryRouteImport } from "./routes/gallery"
 import { Route as EventsRouteImport } from "./routes/events"
 import { Route as AboutRouteImport } from "./routes/about"
@@ -64,6 +66,11 @@ const MenuRoute = MenuRouteImport.update({
   path: "/menu",
   getParentRoute: () => rootRouteImport,
 } as any)
+const MoodPickerRoute = MoodPickerRouteImport.update({
+  id: "/mood-picker",
+  path: "/mood-picker",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: "/login",
   path: "/login",
@@ -72,6 +79,11 @@ const LoginRoute = LoginRouteImport.update({
 const HistoryRoute = HistoryRouteImport.update({
   id: "/history",
   path: "/history",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroupOrderRoute = GroupOrderRouteImport.update({
+  id: "/group-order",
+  path: "/group-order",
   getParentRoute: () => rootRouteImport,
 } as any)
 const GalleryRoute = GalleryRouteImport.update({
@@ -130,9 +142,11 @@ export interface FileRoutesByFullPath {
   "/about": typeof AboutRoute
   "/events": typeof EventsRoute
   "/gallery": typeof GalleryRoute
+  "/group-order": typeof GroupOrderRoute
   "/history": typeof HistoryRoute
   "/login": typeof LoginRoute
   "/menu": typeof MenuRoute
+  "/mood-picker": typeof MoodPickerRoute
   "/register": typeof RegisterRoute
   "/reserve": typeof ReserveRoute
   "/reviews": typeof ReviewsRoute
@@ -151,9 +165,11 @@ export interface FileRoutesByTo {
   "/about": typeof AboutRoute
   "/events": typeof EventsRoute
   "/gallery": typeof GalleryRoute
+  "/group-order": typeof GroupOrderRoute
   "/history": typeof HistoryRoute
   "/login": typeof LoginRoute
   "/menu": typeof MenuRoute
+  "/mood-picker": typeof MoodPickerRoute
   "/register": typeof RegisterRoute
   "/reserve": typeof ReserveRoute
   "/reviews": typeof ReviewsRoute
@@ -173,9 +189,11 @@ export interface FileRoutesById {
   "/about": typeof AboutRoute
   "/events": typeof EventsRoute
   "/gallery": typeof GalleryRoute
+  "/group-order": typeof GroupOrderRoute
   "/history": typeof HistoryRoute
   "/login": typeof LoginRoute
   "/menu": typeof MenuRoute
+  "/mood-picker": typeof MoodPickerRoute
   "/register": typeof RegisterRoute
   "/reserve": typeof ReserveRoute
   "/reviews": typeof ReviewsRoute
@@ -196,9 +214,11 @@ export interface FileRouteTypes {
     | "/about"
     | "/events"
     | "/gallery"
+    | "/group-order"
     | "/history"
     | "/login"
     | "/menu"
+    | "/mood-picker"
     | "/register"
     | "/reserve"
     | "/reviews"
@@ -217,9 +237,11 @@ export interface FileRouteTypes {
     | "/about"
     | "/events"
     | "/gallery"
+    | "/group-order"
     | "/history"
     | "/login"
     | "/menu"
+    | "/mood-picker"
     | "/register"
     | "/reserve"
     | "/reviews"
@@ -238,9 +260,11 @@ export interface FileRouteTypes {
     | "/about"
     | "/events"
     | "/gallery"
+    | "/group-order"
     | "/history"
     | "/login"
     | "/menu"
+    | "/mood-picker"
     | "/register"
     | "/reserve"
     | "/reviews"
@@ -260,9 +284,11 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   EventsRoute: typeof EventsRoute
   GalleryRoute: typeof GalleryRoute
+  GroupOrderRoute: typeof GroupOrderRoute
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
   MenuRoute: typeof MenuRoute
+  MoodPickerRoute: typeof MoodPickerRoute
   RegisterRoute: typeof RegisterRoute
   ReserveRoute: typeof ReserveRoute
   ReviewsRoute: typeof ReviewsRoute
@@ -328,6 +354,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof MenuRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/mood-picker": {
+      id: "/mood-picker"
+      path: "/mood-picker"
+      fullPath: "/mood-picker"
+      preLoaderRoute: typeof MoodPickerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/login": {
       id: "/login"
       path: "/login"
@@ -340,6 +373,13 @@ declare module "@tanstack/react-router" {
       path: "/history"
       fullPath: "/history"
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/group-order": {
+      id: "/group-order"
+      path: "/group-order"
+      fullPath: "/group-order"
+      preLoaderRoute: typeof GroupOrderRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/gallery": {
@@ -420,9 +460,11 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   EventsRoute: EventsRoute,
   GalleryRoute: GalleryRoute,
+  GroupOrderRoute: GroupOrderRoute,
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
   MenuRoute: MenuRoute,
+  MoodPickerRoute: MoodPickerRoute,
   RegisterRoute: RegisterRoute,
   ReserveRoute: ReserveRoute,
   ReviewsRoute: ReviewsRoute,
