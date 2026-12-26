@@ -1,32 +1,18 @@
 /**
  * Single source of truth for the CafeQ WhatsApp click-to-chat number and URLs.
- * Reads CAFE_WHATSAPP_NUMBER from the environment (exposed via vite.config.ts).
+ * Uses literal `import.meta.env.KEY` accesses so Vite statically inlines them at build time.
  * Format: country code first, digits only (no +, spaces, or dashes), e.g. 917349540534.
  */
 
-const readEnv = (key: string): string => {
-  try {
-    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env;
-    if (metaEnv && typeof metaEnv[key] === "string" && metaEnv[key]!.trim() !== "") {
-      return metaEnv[key]!.trim();
-    }
-  } catch {
-    // Ignore when running outside Vite (e.g. Node test scripts)
-  }
-  try {
-    const procEnv = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })?.process?.env;
-    if (procEnv && typeof procEnv[key] === "string" && procEnv[key]!.trim() !== "") {
-      return procEnv[key]!.trim();
-    }
-  } catch {
-    // Ignore in browser
-  }
-  return "";
-};
+const procEnv: Record<string, string | undefined> =
+  typeof process !== "undefined" && process?.env ? process.env : {};
 
+const clean = (value: string | undefined): string => (typeof value === "string" ? value.trim() : "");
 const normalizeDigits = (raw: string): string => raw.replace(/\D/g, "");
 
-export const CAFE_WHATSAPP_NUMBER = normalizeDigits(readEnv("CAFE_WHATSAPP_NUMBER") || "917349540534");
+export const CAFE_WHATSAPP_NUMBER = normalizeDigits(
+  clean(import.meta.env?.CAFE_WHATSAPP_NUMBER) || clean(procEnv.CAFE_WHATSAPP_NUMBER) || "917349540534"
+);
 
 /** Display format, e.g. "917349540534" -> "+91 73495 40534". */
 export function formatWhatsAppNumber(digits: string = CAFE_WHATSAPP_NUMBER): string {

@@ -1,34 +1,34 @@
 /**
  * Cafe UPI details for pre-order UPI intent buttons & dynamic QR code.
- * Set in .env (a UPI ID is public, so it's safe in the browser):
+ * Set in .env (or Vercel Environment Variables) and redeploy:
  *   CAFE_UPI_ID=yourcafe@upi
  *   CAFE_UPI_NAME=CafeQ
- * vite.config.ts exposes these names to the browser. Nothing is hard-coded here.
+ * (VITE_CAFE_UPI_ID and VITE_CAFE_UPI_NAME are also supported.)
+ *
+ * IMPORTANT: Vite ONLY statically replaces literal `import.meta.env.KEY` accesses
+ * during `vite build`. Never use dynamic bracket lookup (`import.meta.env[key]`).
  */
 
-const readEnv = (key: string): string => {
-  try {
-    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env;
-    if (metaEnv && typeof metaEnv[key] === "string" && metaEnv[key]!.trim() !== "") {
-      return metaEnv[key]!.trim();
-    }
-  } catch {
-    // Ignore outside Vite
-  }
-  try {
-    const procEnv = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })?.process?.env;
-    if (procEnv && typeof procEnv[key] === "string" && procEnv[key]!.trim() !== "") {
-      return procEnv[key]!.trim();
-    }
-  } catch {
-    // Ignore in browser
-  }
-  return "";
-};
+const procEnv: Record<string, string | undefined> =
+  typeof process !== "undefined" && process?.env ? process.env : {};
 
-export const CAFE_UPI_ID: string = readEnv("CAFE_UPI_ID") || readEnv("VITE_CAFE_UPI_ID");
+const clean = (value: string | undefined): string => (typeof value === "string" ? value.trim() : "");
+
+export const CAFE_UPI_ID: string =
+  clean(import.meta.env?.CAFE_UPI_ID) ||
+  clean(import.meta.env?.VITE_CAFE_UPI_ID) ||
+  clean(procEnv.CAFE_UPI_ID) ||
+  clean(procEnv.VITE_CAFE_UPI_ID);
+
 export const CAFE_UPI_NAME: string =
-  readEnv("CAFE_UPI_NAME") || readEnv("VITE_CAFE_UPI_NAME") || readEnv("CAFE_PAYEE_NAME") || "CafeQ";
+  clean(import.meta.env?.CAFE_UPI_NAME) ||
+  clean(import.meta.env?.VITE_CAFE_UPI_NAME) ||
+  clean(import.meta.env?.CAFE_PAYEE_NAME) ||
+  clean(procEnv.CAFE_UPI_NAME) ||
+  clean(procEnv.VITE_CAFE_UPI_NAME) ||
+  clean(procEnv.CAFE_PAYEE_NAME) ||
+  "CafeQ";
+
 /** Kept for backwards compatibility with existing imports */
 export const CAFE_PAYEE_NAME: string = CAFE_UPI_NAME;
 

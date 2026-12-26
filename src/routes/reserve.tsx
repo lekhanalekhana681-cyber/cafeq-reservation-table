@@ -1335,6 +1335,14 @@ function ReservePage() {
         )}
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {items.length > 0 && (
+            <Button variant="outline" asChild className="border-accent/50 text-accent hover:bg-accent/10 font-semibold">
+              <Link to="/history" search={{ phone }}>
+                <ChefHat className="size-4 mr-1.5" />
+                Track Your Food
+              </Link>
+            </Button>
+          )}
           <Button variant="outline" asChild>
             <Link to="/history" search={{ phone }}>
               View in My Bookings

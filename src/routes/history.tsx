@@ -21,12 +21,14 @@ import {
   Bike,
   MapPin,
   Package,
+  ChefHat,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { WifiCard } from "@/components/WifiCard";
 import { WhatsAppBookingButton } from "@/components/WhatsAppBookingButton";
-import { getUserBookings, cancelBooking, withKitchenState, type BookingInput } from "@/lib/bookings.functions";
+import { FoodTrackerModal } from "@/components/FoodTrackerModal";
+import { getUserBookings, getPublicClient, cancelBooking, withKitchenState, type BookingInput } from "@/lib/bookings.functions";
 import {
   formatItemProgress,
   getItemProgress,
@@ -107,6 +109,8 @@ function HistoryPage() {
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
   const [payingCode, setPayingCode] = useState<string | null>(null);
+  const [trackingCode, setTrackingCode] = useState<string | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState<"connected" | "reconnecting">("connected");
   const [refundCutoffMinutes, setRefundCutoffMinutes] = useState(DEFAULT_PREORDER_SETTINGS.refundCutoffMinutes);
 
   useEffect(() => {
@@ -234,17 +238,55 @@ function HistoryPage() {
     }
   }, [user, authLoading, search.phone]);
 
-  // Live order tracking: refresh item progress when the kitchen updates an order
+  // Live order tracking: same-browser events + Supabase Realtime (cross-device) + reconnect recovery
   useEffect(() => {
     if (authLoading) return;
     const refresh = () => fetchBookings(undefined, true);
     const unsubscribe = subscribeToKitchenEvents((event) => {
       if (event.type !== "STOCK_CHANGED") refresh();
     });
+
+    const supabase = getPublicClient();
+    let realtimeChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    if (supabase) {
+      try {
+        realtimeChannel = supabase
+          .channel(`customer-bookings-realtime-${user?.id || search.phone || "guest"}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, () => {
+            refresh();
+          })
+          .subscribe((status) => {
+            setRealtimeStatus(status === "SUBSCRIBED" || status === "CLOSED" ? "connected" : "reconnecting");
+          });
+      } catch (err) {
+        console.warn("Could not establish customer bookings realtime channel:", err);
+      }
+    }
+
+    const handleOnline = () => {
+      setRealtimeStatus("connected");
+      refresh();
+    };
+    const handleOffline = () => setRealtimeStatus("reconnecting");
+    const handleFocus = () => refresh();
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+
     const poll = setInterval(refresh, 15000);
     return () => {
       unsubscribe();
       clearInterval(poll);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      if (realtimeChannel && supabase) supabase.removeChannel(realtimeChannel);
     };
   }, [user, authLoading, search.phone]);
 
@@ -711,6 +753,19 @@ function HistoryPage() {
                       </Button>
                     )}
 
+                    {/* Track Your Food (only for reservations with a food order) */}
+                    {b.items && b.items.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setTrackingCode(b.code)}
+                        className="text-xs border-accent/50 text-accent hover:bg-accent/10 font-semibold"
+                      >
+                        <ChefHat className="size-3.5 mr-1.5" />
+                        Track Your Food
+                      </Button>
+                    )}
+
                     {/* Digital PDF Receipt Download */}
                     <Button
                       variant="outline"
@@ -801,6 +856,13 @@ function HistoryPage() {
                   </div>
                 )}
 
+                {/* Empty food order state */}
+                {(!b.items || b.items.length === 0) && (
+                  <p className="mt-4 text-xs text-muted-foreground italic">
+                    No food order yet
+                  </p>
+                )}
+
                 {/* Cafe WiFi & WhatsApp confirmation for active orders (hidden for cancelled orders or failed/expired payments) */}
                 {!["cancelled", "canceled", "no_show", "expired", "failed"].includes((b.status || "").toLowerCase()) &&
                   !["failed", "expired", "cancelled", "canceled"].includes((b.paymentStatus || "").toLowerCase()) && (
@@ -835,6 +897,20 @@ function HistoryPage() {
           })
         )}
       </div>
+
+      {/* Live "Track Your Food" Modal (read-only) */}
+      {trackingCode && (() => {
+        const activeBooking = bookings.find((bk) => bk.code === trackingCode);
+        if (!activeBooking) return null;
+        return (
+          <FoodTrackerModal
+            booking={activeBooking}
+            connectionStatus={realtimeStatus}
+            onClose={() => setTrackingCode(null)}
+            onRefresh={() => fetchBookings(undefined, true)}
+          />
+        );
+      })()}
     </div>
   );
 }
