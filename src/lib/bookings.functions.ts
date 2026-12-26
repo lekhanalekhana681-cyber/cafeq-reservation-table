@@ -34,7 +34,8 @@ import { getKitchenSession } from "@/lib/auth";
 import type { PaymentState } from "@/lib/prepayment";
 import {
   isOnlinePaymentMethod,
-  orderHasPreOrder,
+  orderHasPreOrder,
+
   type PaymentMethodId,
 } from "@/lib/payment-methods";
 
@@ -523,8 +524,7 @@ export async function createBooking({ data }: { data: BookingInput }) {
     if (unavailableNames.length > 0) {
       const uniqueNames = Array.from(new Set(unavailableNames));
       throw new Error(
-        `Cannot complete reservation: "${uniqueNames.join('", "')}" ${
-          uniqueNames.length === 1 ? "is" : "are"
+        `Cannot complete reservation: "${uniqueNames.join('", "')}" ${uniqueNames.length === 1 ? "is" : "are"
         } currently out of stock. Please remove from your order.`
       );
     }
@@ -580,10 +580,10 @@ export async function createBooking({ data }: { data: BookingInput }) {
         error.code === "23514"
           ? error.message
           : dbCode === "ITEM_UNAVAILABLE"
-          ? `"${detail}" just went out of stock. Please remove it from your order.`
-          : dbCode === "UNKNOWN_MENU_ITEM"
-          ? `"${detail}" is no longer on the menu. Please remove it from your order.`
-          : "Could not save your reservation. Please try again."
+            ? `"${detail}" just went out of stock. Please remove it from your order.`
+            : dbCode === "UNKNOWN_MENU_ITEM"
+              ? `"${detail}" is no longer on the menu. Please remove it from your order.`
+              : "Could not save your reservation. Please try again."
       );
     }
 
@@ -658,9 +658,8 @@ export async function createBooking({ data }: { data: BookingInput }) {
     message:
       orderType === "DINE_IN"
         ? `New reservation by ${validated.name} for ${validated.date} at ${validated.time} (${validated.party} ${validated.party === 1 ? "guest" : "guests"}, Table ${validated.tableNumber})`
-        : `New ${orderTypeLabel.toLowerCase()} order by ${validated.name} (${validated.customerPhone})${
-            orderType === "DELIVERY" ? ` to ${validated.deliveryAddress}` : ` — pickup ${validated.pickupTime || "ASAP"}`
-          }`,
+        : `New ${orderTypeLabel.toLowerCase()} order by ${validated.name} (${validated.customerPhone})${orderType === "DELIVERY" ? ` to ${validated.deliveryAddress}` : ` — pickup ${validated.pickupTime || "ASAP"}`
+        }`,
     type: "reservation",
     bookingCode: validated.code,
     customerName: validated.name,
@@ -865,10 +864,10 @@ export async function cancelBooking({
 export type UserBookingsQuery =
   | string
   | {
-      phone?: string;
-      userId?: string;
-      email?: string;
-    };
+    phone?: string;
+    userId?: string;
+    email?: string;
+  };
 
 export async function getUserBookings(query: UserBookingsQuery): Promise<BookingInput[]> {
   const queryObj = typeof query === "string" ? { phone: query } : query;
@@ -916,6 +915,128 @@ export async function getUserBookings(query: UserBookingsQuery): Promise<Booking
       .map(withKitchenState);
   } catch {
     return [];
+  }
+}
+
+/**
+ * Privacy-safe public order tracking projection.
+ * Excludes all personal details (name, phone, email, address, notes, payment reference).
+ */
+export type PublicOrderStatus = {
+  code: string;
+  orderType: BookingInput["orderType"];
+  date: string;
+  time: string;
+  pickupTime?: string | null;
+  status: BookingStatus;
+  kitchenStatus: KitchenStatus;
+  items: Array<{
+    id: string;
+    name: string;
+    qty: number;
+    status: ItemStatus;
+    startedAt?: string | null;
+    readyAt?: string | null;
+    servedAt?: string | null;
+    cancelledAt?: string | null;
+  }>;
+  createdAt?: string | null;
+  acceptedAt?: string | null;
+  readyAt?: string | null;
+  completedAt?: string | null;
+  cancellationReason?: string | null;
+};
+
+function toPublicOrderStatus(b: BookingInput): PublicOrderStatus {
+  const normalized = withKitchenState(b);
+  return {
+    code: normalized.code,
+    orderType: normalized.orderType,
+    date: normalized.date,
+    time: normalized.time,
+    pickupTime: normalized.pickupTime ?? null,
+    status: normalized.status,
+    kitchenStatus: normalized.kitchenStatus,
+    items: (normalized.items || []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      qty: item.qty ?? 1,
+      status: (item.status as ItemStatus) || "PENDING",
+      startedAt: item.startedAt ?? null,
+      readyAt: item.readyAt ?? null,
+      servedAt: item.servedAt ?? null,
+      cancelledAt: item.cancelledAt ?? null,
+    })),
+    createdAt: normalized.createdAt ?? null,
+    acceptedAt: normalized.acceptedAt ?? null,
+    readyAt: normalized.readyAt ?? null,
+    completedAt: normalized.completedAt ?? null,
+    cancellationReason: normalized.cancellationReason ?? null,
+  };
+}
+
+/**
+ * Look up an order's live status by its Order ID (e.g. CQ-AB12).
+ * Reads from the shared Supabase `bookings` table first, falling back to local storage.
+ * Never returns personal customer details.
+ */
+export async function getOrderStatusByCode(rawCode: string): Promise<PublicOrderStatus | null> {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) return null;
+
+  const supabase = getPublicClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("code, order_type, date, time, pickup_time, status, kitchen_status, items, created_at, accepted_at, ready_at, completed_at, cancellation_reason")
+      .eq("code", code)
+      .maybeSingle();
+
+    if (!error && data) {
+      const items = (Array.isArray(data.items) ? data.items : []) as OrderItem[];
+      const mapped = toPublicOrderStatus({
+        code: data.code,
+        orderType: normalizeOrderType((data as any).order_type),
+        date: data.date,
+        time: data.time,
+        pickupTime: (data as any).pickup_time ?? null,
+        status: (data.status as BookingStatus) || "confirmed",
+        kitchenStatus: ((data as any).kitchen_status as KitchenStatus) || "new",
+        items,
+        createdAt: (data as any).created_at ?? null,
+        acceptedAt: (data as any).accepted_at ?? null,
+        readyAt: (data as any).ready_at ?? null,
+        completedAt: (data as any).completed_at ?? null,
+        cancellationReason: (data as any).cancellation_reason ?? null,
+        party: 1,
+        seating: "",
+        tableType: "window",
+        hasPreorder: items.length > 0,
+        estimatedPrepTime: 0,
+        isPeakHour: false,
+        depositRequired: false,
+        depositAmount: 0,
+        kitchenLoad: "normal",
+        name: "",
+        phone: "",
+        dietary: [],
+        accessibility: [],
+        windowPriority: false,
+        total: 0,
+        paymentMethod: "pay_on_arrival",
+        paymentStatus: "pending_cash",
+        deliveryFee: 0,
+        packagingCharge: 0,
+      });
+      return mapped;
+    }
+  }
+
+  try {
+    const local = safeGetBookings().find((b) => b.code.trim().toUpperCase() === code);
+    return local ? toPublicOrderStatus(local) : null;
+  } catch {
+    return null;
   }
 }
 

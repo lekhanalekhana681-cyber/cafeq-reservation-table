@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as VisitRouteImport } from "./routes/visit"
 import { Route as UsersRouteImport } from "./routes/users"
+import { Route as TrackRouteImport } from "./routes/track"
 import { Route as ReviewsRouteImport } from "./routes/reviews"
 import { Route as ReserveRouteImport } from "./routes/reserve"
 import { Route as RegisterRouteImport } from "./routes/register"
@@ -35,6 +36,11 @@ const VisitRoute = VisitRouteImport.update({
 const UsersRoute = UsersRouteImport.update({
   id: "/users",
   path: "/users",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRoute = TrackRouteImport.update({
+  id: "/track",
+  path: "/track",
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReviewsRoute = ReviewsRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   "/register": typeof RegisterRoute
   "/reserve": typeof ReserveRoute
   "/reviews": typeof ReviewsRoute
+  "/track": typeof TrackRoute
   "/users": typeof UsersRoute
   "/visit": typeof VisitRoute
   "/admin/login": typeof AdminLoginRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   "/register": typeof RegisterRoute
   "/reserve": typeof ReserveRoute
   "/reviews": typeof ReviewsRoute
+  "/track": typeof TrackRoute
   "/users": typeof UsersRoute
   "/visit": typeof VisitRoute
   "/admin/login": typeof AdminLoginRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   "/register": typeof RegisterRoute
   "/reserve": typeof ReserveRoute
   "/reviews": typeof ReviewsRoute
+  "/track": typeof TrackRoute
   "/users": typeof UsersRoute
   "/visit": typeof VisitRoute
   "/admin/login": typeof AdminLoginRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | "/register"
     | "/reserve"
     | "/reviews"
+    | "/track"
     | "/users"
     | "/visit"
     | "/admin/login"
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | "/register"
     | "/reserve"
     | "/reviews"
+    | "/track"
     | "/users"
     | "/visit"
     | "/admin/login"
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | "/register"
     | "/reserve"
     | "/reviews"
+    | "/track"
     | "/users"
     | "/visit"
     | "/admin/login"
@@ -242,6 +254,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   ReserveRoute: typeof ReserveRoute
   ReviewsRoute: typeof ReviewsRoute
+  TrackRoute: typeof TrackRoute
   UsersRoute: typeof UsersRoute
   VisitRoute: typeof VisitRoute
   AdminLoginRoute: typeof AdminLoginRoute
@@ -265,6 +278,13 @@ declare module "@tanstack/react-router" {
       path: "/users"
       fullPath: "/users"
       preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/track": {
+      id: "/track"
+      path: "/track"
+      fullPath: "/track"
+      preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/reviews": {
@@ -386,6 +406,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   ReserveRoute: ReserveRoute,
   ReviewsRoute: ReviewsRoute,
+  TrackRoute: TrackRoute,
   UsersRoute: UsersRoute,
   VisitRoute: VisitRoute,
   AdminLoginRoute: AdminLoginRoute,

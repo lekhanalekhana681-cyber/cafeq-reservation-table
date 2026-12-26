@@ -11,6 +11,7 @@ const navLinks = [
   { to: "/events", label: "Events" },
   { to: "/visit", label: "Visit" },
   { to: "/reserve", label: "Reserve" },
+  { to: "/track", label: "Track Your Status" },
 ] as const;
 
 export function SiteHeader() {
