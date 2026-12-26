@@ -242,13 +242,29 @@ function ReservePage() {
   // A table from the QR code implies Dine-in, regardless of any orderType param
   const rawQrTable = search.table || "";
   const validQrTable = rawQrTable ? getFloorTable(rawQrTable) : null;
-  const initialTable = validQrTable ? validQrTable.id : "";
+  const savedTable = (() => {
+    try {
+      return typeof window !== "undefined" ? localStorage.getItem("cafeq_reserve_table") || "" : "";
+    } catch {
+      return "";
+    }
+  })();
+  const initialTable = validQrTable ? validQrTable.id : savedTable;
   const [orderType, setOrderType] = useState<OrderType>(() =>
     rawQrTable ? "DINE_IN" : normalizeOrderType(search.orderType)
   );
   const [tableNumber, setTableNumber] = useState(initialTable);
   const [showFloorPlan, setShowFloorPlan] = useState(false);
   const [tableFromQr, setTableFromQr] = useState(Boolean(validQrTable));
+
+  useEffect(() => {
+    try {
+      if (tableNumber) localStorage.setItem("cafeq_reserve_table", tableNumber);
+      else localStorage.removeItem("cafeq_reserve_table");
+    } catch {
+      // Ignore storage errors
+    }
+  }, [tableNumber]);
   const [pickupTime, setPickupTime] = useState<string>("ASAP (~15-20 mins)");
   const [deliveryStreet, setDeliveryStreet] = useState<string>("");
   const [deliveryLandmark, setDeliveryLandmark] = useState<string>("");
@@ -430,8 +446,27 @@ function ReservePage() {
     }
   }, [availableCategories, activeCategoryTab]);
 
-  // Cart
-  const [cart, setCart] = useState<Record<string, CartItemState>>({});
+  // Cart (persisted across page refresh)
+  const [cart, setCart] = useState<Record<string, CartItemState>>(() => {
+    try {
+      if (typeof window === "undefined") return {};
+      const raw = localStorage.getItem("cafeq_reserve_cart");
+      return raw ? (JSON.parse(raw) as Record<string, CartItemState>) : {};
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    try {
+      if (Object.keys(cart).length > 0) {
+        localStorage.setItem("cafeq_reserve_cart", JSON.stringify(cart));
+      } else {
+        localStorage.removeItem("cafeq_reserve_cart");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [cart]);
   // Payment option (UPI → Cards → Netbanking, + cash for table-only); stored as a PaymentMethodId
   const [paymentOption, setPaymentOption] = useState<PaymentOptionId>("upi");
   const paymentMethod: PaymentMethodId = PAYMENT_OPTIONS[paymentOption].method;
@@ -864,6 +899,12 @@ function ReservePage() {
       }
 
       setCode(bookingCode);
+      try {
+        localStorage.removeItem("cafeq_reserve_cart");
+        localStorage.removeItem("cafeq_reserve_table");
+      } catch {
+        // Ignore storage errors
+      }
       if (effectiveViaQr) {
         setQrClaim("submitted");
         toast.success("Order placed! Your UPI payment is awaiting verification by our staff.");

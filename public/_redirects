@@ -1,0 +1,3 @@
+# Preserve API routes and serve the SPA index.html for all client-side routes (keeping query strings)
+/api/*  /api/:splat  200
+/*      /index.html  200
